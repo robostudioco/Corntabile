@@ -212,10 +212,15 @@
     let groupedFiles = {};
 
     async function fetchAllHtmlFiles() {
-      const apiUrl = `https://github.com{OWNER}/${REPO}/git/trees/${BRANCH}?recursive=1`;
+      const endpoint = ["https://", "https://github.com", OWNER, "/", REPO, "/git/trees/", BRANCH, "?recursive=1"].join("");
 
       try {
-        const response = await fetch(apiUrl);
+        const response = await fetch(endpoint, {
+          headers: {
+            Accept: "application/vnd.github+json"
+          }
+        });
+
         if (!response.ok) {
           throw new Error(`GitHub API 오류 (${response.status}): 저장소가 Public인지, 브랜치명이 '${BRANCH}'인지 확인해 주세요.`);
         }
