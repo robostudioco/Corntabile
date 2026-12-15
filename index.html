@@ -2,61 +2,158 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <title>UML 다이어그램 대시보드</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contabile UML 다이어그램 목록</title>
   <style>
-    body { font-family: sans-serif; max-width: 800px; margin: 40px auto; padding: 0 20px; background: #f8f9fa; }
-    h1 { border-bottom: 2px solid #333; padding-bottom: 10px; }
-    .folder { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 16px 20px; margin-bottom: 20px; }
-    .folder h2 { margin-top: 0; font-size: 1.15rem; color: #0969da; }
-    ul { list-style: none; padding-left: 0; margin-bottom: 0; }
-    li { margin: 8px 0; }
-    a { text-decoration: none; color: #24292f; font-weight: 500; display: inline-block; padding: 6px 12px; border-radius: 4px; background: #f1f3f5; }
-    a:hover { background: #0969da; color: #fff; }
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+      background-color: #f4f6f8;
+      color: #222;
+      margin: 0;
+      padding: 20px;
+    }
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 24px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+    h1 {
+      font-size: 1.5rem;
+      margin-top: 0;
+      border-bottom: 2px solid #eee;
+      padding-bottom: 12px;
+      color: #111;
+    }
+    .status {
+      font-size: 0.9rem;
+      color: #666;
+      margin-bottom: 16px;
+    }
+    ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    li {
+      margin-bottom: 10px;
+    }
+    a.diagram-link {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 18px;
+      background-color: #f8f9fa;
+      border: 1px solid #e1e4e8;
+      border-radius: 8px;
+      text-decoration: none;
+      color: #0969da;
+      font-weight: 600;
+      transition: all 0.2s ease;
+    }
+    a.diagram-link:hover {
+      background-color: #eef5ff;
+      border-color: #0969da;
+      transform: translateY(-1px);
+    }
+    .path-badge {
+      font-size: 0.8rem;
+      color: #57606a;
+      background: #eaeef2;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-weight: normal;
+    }
+    .error-box {
+      background-color: #ffebe9;
+      border: 1px solid #ff8182;
+      color: #cf222e;
+      padding: 16px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
   </style>
 </head>
 <body>
-  <h1>📊 UML 다이어그램 목록</h1>
-  <div id="list-container">목록을 불러오는 중...</div>
+  <div class="container">
+    <h1>🤖 Contabile UML 다이어그램 뷰어</h1>
+    <div id="status" class="status">GitHub 저장소에서 HTML 파일 목록을 불러오는 중...</div>
+    <ul id="file-list"></ul>
+  </div>
 
   <script>
-    // 본인의 GitHub 아이디와 리포지토리 이름으로 수정하세요
-    const USERNAME = "robostudio";
-    const REPO_NAME = "Corntabile";
-    const BRANCH = "main";
+    const USERNAME = 'robostudioco';
+    const REPO = 'Corntabile';
+    const BRANCH = 'main';
 
-    async function loadDiagrams() {
-      const container = document.getElementById("list-container");
+    async function loadHtmlFiles() {
+      const statusEl = document.getElementById('status');
+      const listEl = document.getElementById('file-list');
+
       try {
-        const res = await fetch(`https://github.com{USERNAME}/${REPO_NAME}/git/trees/${BRANCH}?recursive=1`);
-        const data = await res.json();
+        // Git Trees API를 사용하여 루트 및 모든 하위 폴더의 파일을 한 번에 조회
+        const apiUrl = `https://github.com{USERNAME}/${REPO}/git/trees/${BRANCH}?recursive=1`;
+        const response = await fetch(apiUrl);
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}: 저장소를 찾을 수 없거나 비공개(Private) 상태입니다.`);
+        }
+
+        const data = await response.json();
         
-        // index.html을 제외한 모든 .html 파일 필터링
-        const htmlFiles = data.tree.filter(item => item.path.endsWith(".html") && item.path !== "index.html");
-        
-        // 폴더별로 그룹화
-        const folders = {};
+        // index.html 자신을 제외한 모든 .html 파일 필터링
+        const htmlFiles = data.tree.filter(item => 
+          item.type === 'blob' && 
+          item.path.toLowerCase().endsWith('.html') && 
+          item.path.toLowerCase() !== 'index.html'
+        );
+
+        if (htmlFiles.length === 0) {
+          statusEl.textContent = '표시할 다이어그램 HTML 파일이 아직 없습니다. 저장소에 파일을 업로드해 주세요.';
+          return;
+        }
+
+        statusEl.textContent = `총 ${htmlFiles.length}개의 다이어그램 파일이 검색되었습니다. 항목을 클릭하면 열립니다.`;
+
         htmlFiles.forEach(file => {
-          const parts = file.path.split("/");
-          const fileName = parts.pop();
-          const folderName = parts.length > 0 ? parts.join("/") : "최상위 폴더 (Root)";
-          if (!folders[folderName]) folders[folderName] = [];
-          folders[folderName].push({ name: fileName, path: file.path });
+          const li = document.createElement('li');
+          const a = document.createElement('a');
+          
+          // 상대 경로로 연결하여 GitHub Pages 환경에서 바로 열리도록 설정
+          a.href = `./${file.path}`;
+          a.className = 'diagram-link';
+          
+          const fileName = file.path.split('/').pop();
+          const folderPath = file.path.includes('/') ? file.path.substring(0, file.path.lastIndexOf('/')) : '최상단(루트)';
+
+          a.innerHTML = `
+            <span>📄 ${fileName}</span>
+            <span class="path-badge">${folderPath}</span>
+          `;
+          
+          li.appendChild(a);
+          listEl.appendChild(li);
         });
 
-        container.innerHTML = "";
-        for (const [folder, files] of Object.entries(folders)) {
-          const section = document.createElement("div");
-          section.className = "folder";
-          section.innerHTML = `<h2>📁 ${folder}</h2><ul>` + 
-            files.map(f => `<li><a href="./${f.path}" target="_blank">${f.name}</a></li>`).join("") + 
-            `</ul>`;
-          container.appendChild(section);
-        }
-      } catch (e) {
-        container.innerHTML = "목록을 불러오지 못했습니다. 리포지토리가 Public인지 확인해 주세요.";
+      } catch (error) {
+        statusEl.style.display = 'none';
+        listEl.innerHTML = `
+          <div class="error-box">
+            <strong>목록을 불러오지 못했습니다.</strong><br>
+            원인: ${error.message}<br><br>
+            <strong>체크리스트:</strong><br>
+            1. 저장소 이름 대소문자 확인: 현재 <code>${REPO}</code>로 설정됨<br>
+            2. 브랜치 이름 확인: 현재 <code>${BRANCH}</code>로 설정됨 (만약 master라면 수정 필요)<br>
+            3. GitHub 저장소 설정(Settings → General → Danger Zone)에서 <strong>Public</strong> 상태인지 확인
+          </div>
+        `;
       }
     }
-    loadDiagrams();
+
+    loadHtmlFiles();
   </script>
 </body>
 </html>
