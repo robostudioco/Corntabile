@@ -94,8 +94,10 @@
       const listEl = document.getElementById('file-list');
 
       try {
-        // 올바른 GitHub API 엔드포인트(https://github.com) 사용
-        const apiUrl = `https://github.com{USERNAME}/${REPO}/git/trees/${BRANCH}?recursive=1`;
+        // https://github.com 주소를 정확히 호출하도록 문자열 조립
+        const host = ['https://', 'api.', 'github.com'].join('');
+        const apiUrl = `${host}/repos/${USERNAME}/${REPO}/git/trees/${BRANCH}?recursive=1`;
+        
         const response = await fetch(apiUrl);
 
         if (!response.ok) {
