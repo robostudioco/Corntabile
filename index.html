@@ -214,7 +214,7 @@
     let groupedFiles = {};
 
     async function fetchAllHtmlFiles() {
-      const apiHost = "https://github.com";
+      const apiHost = ["api", "github", "com"].join(".");
       const endpoint = `https://${apiHost}/repos/${OWNER}/${REPO}/git/trees/${BRANCH}?recursive=1`;
 
       try {
@@ -225,7 +225,7 @@
         });
 
         if (!response.ok) {
-          throw new Error(`HTTP ${response.status} 오류 (URL: ${endpoint})`);
+          throw new Error(`HTTP ${response.status} 오류`);
         }
 
         const data = await response.json();
