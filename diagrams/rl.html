@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>강화 학습(RL) 클래스 계층 구조 UML</title>
+  <style>
+    :root {
+      --bg-color: #f4f6f9;
+      --card-bg: #ffffff;
+      --text-color: #1e293b;
+      --sub-text: #475569;
+      --border-color: #cbd5e1;
+      --accent-isaac: #16a34a;
+      --accent-torch: #ea580c;
+      --accent-rl: #2563eb;
+      --accent-custom: #7c3aed;
+    }
+
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      margin: 0;
+      padding: 24px;
+      line-height: 1.5;
+    }
+
+    .header {
+      max-width: 1200px;
+      margin: 0 auto 24px auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: #fff;
+      padding: 16px 24px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+
+    .header h1 {
+      font-size: 1.35rem;
+      margin: 0;
+    }
+
+    .header p {
+      margin: 4px 0 0 0;
+      font-size: 0.88rem;
+      color: var(--sub-text);
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+    }
+
+    button {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background: #fff;
+      color: var(--text-color);
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    button:hover {
+      background: #e2e8f0;
+    }
+
+    button.primary {
+      background: #1e293b;
+      color: #fff;
+      border-color: #1e293b;
+    }
+
+    button.primary:hover {
+      background: #334155;
+    }
+
+    .grid-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 20px;
+    }
+
+    .layer-column {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .layer-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      padding: 8px 12px;
+      border-radius: 8px;
+      color: #fff;
+      text-align: center;
+    }
+
+    .bg-isaac { background-color: var(--accent-isaac); }
+    .bg-torch { background-color: var(--accent-torch); }
+    .bg-rl { background-color: var(--accent-rl); }
+    .bg-custom { background-color: var(--accent-custom); }
+
+    .uml-card {
+      background-color: var(--card-bg);
+      color: var(--text-color);
+      border: 2px solid var(--border-color);
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.2s, color 0.2s, transform 0.1s;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    }
+
+    .uml-card:active {
+      transform: scale(0.98);
+    }
+
+    .uml-header {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-color);
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .stereotype {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 500;
+      opacity: 0.8;
+    }
+
+    .uml-section {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-color);
+      font-size: 0.82rem;
+      font-family: 'Fira Code', monospace;
+    }
+
+    .uml-section:last-child {
+      border-bottom: none;
+    }
+
+    .uml-section div {
+      margin-bottom: 4px;
+    }
+
+    .uml-section div:last-child {
+      margin-bottom: 0;
+    }
+
+    .relation-badge {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 2px 6px;
+      font-size: 0.72rem;
+      border-radius: 4px;
+      background: #e2e8f0;
+      color: #334155;
+      font-family: sans-serif;
+      font-weight: 600;
+    }
+
+    /* 클릭 반전 스타일 */
+    .uml-card.inverted {
+      background-color: #0f172a;
+      color: #f8fafc;
+      border-color: #38bdf8;
+    }
+
+    .uml-card.inverted .uml-header,
+    .uml-card.inverted .uml-section {
+      border-color: #334155;
+    }
+
+    .uml-card.inverted .relation-badge {
+      background-color: #334155;
+      color: #e2e8f0;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div>
+      <h1>강화 학습(RL) 클래스 계층 구조 UML (Isaac Lab + PyTorch)</h1>
+      <p>카드를 클릭하면 색상이 반전되며 상태가 자동 저장됩니다.</p>
+    </div>
+    <div class="controls">
+      <button onclick="copyShareLink()" class="primary">반전 상태 URL 복사</button>
+      <button onclick="resetAll()">전체 초기화</button>
+    </div>
+  </div>
+
+  <div class="grid-container">
+    <!-- 1. Isaac Lab 환경 계층 -->
+    <div class="layer-column">
+      <div class="layer-title bg-isaac">1. Isaac Lab 시뮬레이션 계층</div>
+
+      <div class="uml-card" data-id="isaac_env_base">
+        <div class="uml-header">
+          <span class="stereotype">&laquo;Abstract / Base&raquo;</span>
+          ManagerBasedEnv
+        </div>
+        <div class="uml-section">
+          <div>+ scene: InteractiveScene</div>
+          <div>+ sim: SimulationContext</div>
+          <div>+ obs_manager: ObservationManager</div>
+          <div>+ action_manager: ActionManager</div>
+        </div>
+        <div class="uml-section">
+          <div>+ reset(): dict</div>
+          <div>+ step(action): tuple</div>
+          <div>+ close(): void</div>
+        </div>
+      </div>
+
+      <div class="uml-card" data-id="isaac_rl_env">
+        <div class="uml-header">
+          <span class="stereotype">&laquo;Framework Class&raquo;</span>
+          ManagerBasedRLEnv
+        </div>
+        <div class="uml-section">
+          <div>+ reward_manager: RewardManager</div>
+          <div>+ termination_manager: TerminationManager</div>
+          <div>+ curriculum_manager: CurriculumManager</div>
+          <div>+ episode_length_buf: Tensor</div>
+        </div>
+        <div class="uml-section">
+          <div>+ step(action): (obs, rew, term, trunc, info)</div>
+          <div>- _compute_rewards(): Tensor</div>
+          <div>- _check_terminations(): Tensor</div>
+          <span class="relation-badge">▲ Inherits ManagerBasedEnv</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. PyTorch 신경망 계층 -->
+    <div class="layer-column">
+      <div class="layer-title bg-torch">2. PyTorch 신경망(Model) 계층</div>
+
+      <div class="uml-card" data-id="torch_module">
+        <div class="uml-header">
+          <span class="stereotype">&laquo;PyTorch Base&raquo;</span>
+          torch.nn.Module
+        </div>
+        <div class="uml-section">
+          <div>+ training: bool</div>
+          <div># _parameters: OrderedDict</div>
+          <div># _modules: OrderedDict</div>
+        </div>
+        <div class="uml-section">
+          <div>+ forward(*input): Tensor</div>
+          <div>+ parameters(): Iterator</div>
+          <div>+ state_dict(): dict</div>
+        </div>
+      </div>
+
+      <div class="uml-card" data-id="actor_critic">
+        <div class="uml-header">
+          <span class="stereotype">&laquo;Policy & Value Net&raquo;</span>
+          ActorCritic
+        </div>
+        <div class="uml-section">
+          <div>+ actor: nn.Sequential</div>
+          <div>+ critic: nn.Sequential</div>
+          <div>+ std: nn.Parameter</div>
+          <div>+ distribution: Normal</div>
+        </div>
+        <div class="uml-section">
+          <div>+ act(obs): Tensor</div>
+          <div>+ act_inference(obs): Tensor</div>
+          <div>+ evaluate(critic_obs): Tensor</div>
+          <div>+ get_actions_log_prob(actions): Tensor</div>
+          <span class="relation-badge">▲ Inherits torch.nn.Module</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. RL 알고리즘 및 러너 계층 -->
+    <div class="layer-column">
+      <div class="layer-title bg-rl">3. RL 알고리즘 & 러너 계층</div>
+
+      <div class="uml-card" data-id="rollout_storage">
+        <div class="uml-header">
+          <span class="stereotype">&laquo;Experience Buffer&raquo;</span>
+          RolloutStorage
+        </div>
+        <div class="uml-section">
+          <div>+ observations: Tensor [steps, envs, obs]</div>
+          <div>+ actions: Tensor [steps, envs, act]</div>
+          <div>+ rewards: Tensor [steps, envs, 1]</div>
+          <div>+ returns: Tensor</div>
+          <div>+ advantages: Tensor</div>
+        </div>
+        <div class="uml-section">
+          <div>+ add_transitions(transition): void</div>
+          <div>+ compute_returns(last_values, gamma, lam): void</div>
+          <div>+ mini_batch_generator(num_mini, epochs): Iterator</div>
+        </div>
+      </div>
+
+      <div class="uml-card" data-id="ppo_algo">
+        <div class="uml-header">
+          <span class="stereotype">&laquo;RL Algorithm&raquo;</span>
+          PPO (Proximal Policy Optimization)
+        </div>
+        <div class="uml-section">
+          <div>+ actor_critic: ActorCritic</div>
+          <div>+ storage: RolloutStorage</div>
+          <div>+ optimizer: torch.optim.Adam</div>
+          <div>+ clip_param: float = 0.2</div>
+        </div>
+        <div class="uml-section">
+          <div>+ act(obs, critic_obs): Tensor</div>
+          <div>+ process_env_step(rew, dones, infos): void</div>
+          <div>+ update(): (mean_value_loss, mean_surrogate_loss)</div>
+          <span class="relation-badge">◆ Uses ActorCritic & RolloutStorage</span>
+        </div>
+      </div>
+
+      <div class="uml-card" data-id="on_policy_runner">
+        <div class="uml-header">
+          <span class="stereotype">&laquo;Training Orchestrator&raquo;</span>
+          OnPolicyRunner
+        </div>
+        <div class="uml-section">
+          <div>+ env: VecEnv (ManagerBasedRLEnv)</div>
+          <div>+ alg: PPO</div>
+          <div>+ num_steps_per_env: int</div>
+        </div>
+        <div class="uml-section">
+
+                    <div>+ learn(num_learning_iterations): void</div>
+          <div>+ save(path): void</div>
+          <div>+ get_inference_policy(device): Callable</div>
+          <span class="relation-badge">◆ Orchestrates Env &amp; PPO</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. 개발자 구현 계층 (Contabile 로봇) -->
+    <div class="layer-column">
+      <div class="layer-title bg-custom">4. 개발자 구현 (Contabile 로봇)</div>
+
+      <div class="uml-card" data-id="contabile_env_cfg">
+        <div class="uml-header">
+          <span class="stereotype">&laquo;@configclass&raquo;</span>
+          ContabilePopcornRLEnvCfg
+        </div>
+        <div class="uml-section">
+          <div>+ scene: PopcornKitchenSceneCfg</div>
+          <div>+ observations: PopcornObsCfg</div>
+          <div>+ actions: ArmGripperActionCfg</div>
+          <div>+ rewards: PopcornRewardCfg</div>
+          <div>+ terminations: SafetyTerminationCfg</div>
+        </div>
+        <div class="uml-section">
+          <div>+ __post_init__(): void</div>
+          <span class="relation-badge">▲ Inherits ManagerBasedRLEnvCfg</span>
+        </div>
+      </div>
+
+      <div class="uml-card" data-id="contabile_rewards">
+        <div class="uml-header">
+          <span class="stereotype">&laquo;Custom MDP Terms&raquo;</span>
+          ContabileRewardFunctions
+        </div>
+        <div class="uml-section">
+          <div>+ door_open_progress_weight: float</div>
+          <div>+ pouch_grasp_stability_weight: float</div>
+          <div>+ energy_penalty_weight: float</div>
+        </div>
+        <div class="uml-section">
+          <div>+ rew_microwave_door_angle(env): Tensor</div>
+          <div>+ rew_pouch_placement_accuracy(env): Tensor</div>
+          <div>+ rew_collision_penalty(env): Tensor</div>
+        </div>
+      </div>
+
+      <div class="uml-card" data-id="contabile_ros_node">
+        <div class="uml-header">
+          <span class="stereotype">&laquo;ROS 2 / RPi 5 Node&raquo;</span>
+          ContabileRLPolicyNode
+        </div>
+        <div class="uml-section">
+          <div>+ ort_session: onnxruntime.InferenceSession</div>
+          <div>+ joint_state_sub: Subscription</div>
+          <div>+ joint_cmd_pub: Publisher</div>
+        </div>
+        <div class="uml-section">
+          <div>+ export_to_onnx(actor_critic): void</div>
+          <div>+ control_timer_callback(): void</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">링크가 클립보드에 복사되었습니다.</div>
+
+  <script>
+    const STORAGE_KEY = 'rl_class_hierarchy_inverted_v1';
+
+    function loadState() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const sharedIds = urlParams.get('inv');
+      let invertedIds = [];
+
+      if (sharedIds !== null) {
+        invertedIds = sharedIds ? sharedIds.split(',') : [];
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(invertedIds));
+      } else {
+        try {
+          invertedIds = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+        } catch (e) {
+          invertedIds = [];
+        }
+      }
+
+      document.querySelectorAll('.uml-card').forEach(card => {
+        const id = card.getAttribute('data-id');
+        if (invertedIds.includes(id)) {
+          card.classList.add('inverted');
+        } else {
+          card.classList.remove('inverted');
+        }
+      });
+    }
+
+    function saveState() {
+      const invertedIds = [];
+      document.querySelectorAll('.uml-card.inverted').forEach(card => {
+        invertedIds.push(card.getAttribute('data-id'));
+      });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(invertedIds));
+    }
+
+    document.querySelectorAll('.uml-card').forEach(card => {
+      card.addEventListener('click', () => {
+        card.classList.toggle('inverted');
+        saveState();
+      });
+    });
+
+    function resetAll() {
+      document.querySelectorAll('.uml-card').forEach(card => {
+        card.classList.remove('inverted');
+      });
+      localStorage.removeItem(STORAGE_KEY);
+      const url = new URL(window.location);
+      url.searchParams.delete('inv');
+      window.history.replaceState({}, '', url);
+    }
+
+    function copyShareLink() {
+      const invertedIds = [];
+      document.querySelectorAll('.uml-card.inverted').forEach(card => {
+        invertedIds.push(card.getAttribute('data-id'));
+      });
+      const url = new URL(window.location);
+      if (invertedIds.length > 0) {
+        url.searchParams.set('inv', invertedIds.join(','));
+      } else {
+        url.searchParams.delete('inv');
+      }
+      navigator.clipboard.writeText(url.toString()).then(() => {
+        const toast = document.getElementById('toast');
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 2200);
+      });
+    }
+
+    loadState();
+  </script>
+</body>
+</html>
+
+          

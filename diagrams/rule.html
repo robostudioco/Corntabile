@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>규칙 기반 제어(Rule-Based) 시뮬레이션 클래스 계층 구조 UML</title>
+  <style>
+    :root {
+      --bg-color: #f4f6f9;
+      --card-bg: #ffffff;
+      --text-color: #1e293b;
+      --sub-text: #475569;
+      --border-color: #cbd5e1;
+      --accent-isaac: #16a34a;
+      --accent-kinematics: #0284c7;
+      --accent-fsm: #d97706;
+      --accent-custom: #7c3aed;
+    }
+
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      margin: 0;
+      padding: 24px;
+      line-height: 1.5;
+    }
+
+    .header {
+      max-width: 1200px;
+      margin: 0 auto 24px auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: #fff;
+      padding: 16px 24px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+
+    .header h1 {
+      font-size: 1.35rem;
+      margin: 0;
+    }
+
+    .header p {
+      margin: 4px 0 0 0;
+      font-size: 0.88rem;
+      color: var(--sub-text);
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+    }
+
+    button {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background: #fff;
+      color: var(--text-color);
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    button:hover {
+      background: #e2e8f0;
+    }
+
+    button.primary {
+      background: #1e293b;
+      color: #fff;
+      border-color: #1e293b;
+    }
+
+    button.primary:hover {
+      background: #334155;
+    }
+
+    .grid-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 20px;
+    }
+
+    .layer-column {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .layer-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      padding: 8px 12px;
+      border-radius: 8px;
+      color: #fff;
+      text-align: center;
+    }
+
+    .bg-isaac { background-color: var(--accent-isaac); }
+    .bg-kinematics { background-color: var(--accent-kinematics); }
+    .bg-fsm { background-color: var(--accent-fsm); }
+    .bg-custom { background-color: var(--accent-custom); }
+
+    .uml-card {
+      background-color: var(--card-bg);
+      color: var(--text-color);
+      border: 2px solid var(--border-color);
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.2s, color 0.2s, transform 0.1s;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    }
+
+    .uml-card:active {
+      transform: scale(0.98);
+    }
+
+    .uml-header {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-color);
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .stereotype {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 500;
+      opacity: 0.8;
+    }
+
+    .uml-section {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-color);
+      font-size: 0.82rem;
+      font-family: 'Fira Code', monospace;
+    }
+
+    .uml-section:last-child {
+      border-bottom: none;
+    }
+
+    .uml-section div {
+      margin-bottom: 4px;
+    }
+
+    .uml-section div:last-child {
+      margin-bottom: 0;
+    }
+
+    .relation-badge {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 2px 6px;
+      font-size: 0.72rem;
+      border-radius: 4px;
+      background: #e2e8f0;
+      color: #334155;
+      font-family: sans-serif;
+      font-weight: 600;
+    }
+
+    /* 클릭 반전 스타일 */
+    .uml-card.inverted {
+      background-color: #0f172a;
+      color: #f8fafc;
+      border-color: #38bdf8;
+    }
+
+    .uml-card.inverted .uml-header,
+    .uml-card.inverted .uml-section {
+      border-color: #334155;
+    }
+
+    .uml-card.inverted .relation-badge {
+      background-color: #334155;
+      color: #e2e8f0;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div>
+      <h1>규칙 기반 제어(Rule-Based) 시뮬레이션 클래스 계층 구조 UML</h1>
+      <p>학습(RL/IL) 없이 상태 머신(FSM)과 역기구학(IK)으로 제어하는 시뮬레이션 구조입니다. (클릭 시 색상 반전)</p>
+    </div>
+    <div class="controls">
+      <button onclick="copyShareLink()" class="primary">반전 상태 URL 복사</button>
+      <button onclick="resetAll()">전체 초기화</button>
+    </div>
+  </div>
+
+  <div class="grid-container">
+    <!-- 1. Isaac Sim / Lab 시뮬레이션 계층 -->
+    <div class="layer-column">
+      <div class="layer-title bg-isaac">1. Isaac Sim 물리·장면 계층</div>
+
+      <div class="uml-card" data-id="rb_sim_context">
+        <div class="uml-header">
+          <span class="stereotype">&laquo;Isaac Sim Core&raquo;</span>
+          SimulationContext
+        </div>
+        <div class="uml-section">
+          <div>+ physics_dt: float</div>
+          <div>+ rendering_dt: float</div>
+          <div>+ stage: Usd.Stage</div>
+        </div>
+        <div class="uml-section">
+          <div>+ reset(): void</div>
+          <div>+ step(render=True): void</div>
+          <div>+ is_playing(): bool</div>
+        </div>
+      </div>
+
+      <div class="uml-card" data-id="rb_interactive_scene">
+        <div class="uml-header">
+          <span class="stereotype">&laquo;Scene Container&raquo;</span>
+          InteractiveScene
+        </div>
+        <div class="uml-section">
+          <div>+ articulations: dict[str, Articulation]</div>
+          <div>+ rigid_objects: dict[str, RigidObject]</div>
+          <div>+ sensors: dict[str, SensorBase]</div>
+        </div>
+        <div class="uml-section">
+          <div>+ update(dt): void</div>
+          <div>+ write_data_to_sim(): void</div>
+          <div>+ reset(): void</div>
+          <span class="relation-badge">◆ Holds Robot &amp; Microwave Assets</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. 기구학 및 모션 플래닝 계층 -->
+    <div class="layer-column">
+      <div class="layer-title bg-kinematics">2. 기구학(IK) &amp; 모션 제어 계층</div>
+
+      <div class="uml-card" data-id="rb_diff_ik">
+        <div class="uml-header">
+          <span class="stereotype">&laquo;Kinematics Solver&raquo;</span>
+          DifferentialIKController
+        </div>
+        <div class="uml-section">
+          <div>+ cfg: DifferentialIKControllerCfg</div>
+          <div>+ ik_method: str ("dls", "pinv")</div>
+          <div>+ ee_pos_des: Tensor</div>
+          <div>+ ee_quat_des: Tensor</div>
+        </div>
+        <div class="uml-section">
+          <div>+ set_command(command): void</div>
+          <div>+ compute(ee_pos, ee_quat, jacobian, joint_pos): Tensor</div>
+        </div>
+      </div>
+
+      <div class="uml-card" data-id="rb_traj_interp">
+        <div class="uml-header">
+          <span class="stereotype">&laquo;Path Generator&raquo;</span>
+          CartesianTrajectoryPlanner
+        </div>
+        <div class="uml-section">
+          <div>+ waypoints: list[Pose]</div>
+          <div>+ max_linear_vel: float</div>
+          <div>+ interpolation_mode: str</div>
+        </div>
+        <div class="uml-section">
+          <div>+ generate_path(start_pose, target_pose): Tensor</div>
+          <div>+ get_next_waypoint(t): Pose</div>
+          <span class="relation-badge">➔ Feeds Target Pose to IK Solver</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. 규칙 기반 의사결정(FSM) 계층 -->
+    <div class="layer-column">
+      <div class="layer-title bg-fsm">3. 상태 머신(FSM) &amp; 규칙 계층</div>
+
+      <div class="uml-card" data-id="rb_base_controller">
+        <div class="uml-header">
+          <span class="stereotype">&laquo;Abstract Base&raquo;</span>
+          BaseRuleController
+        </div>
+        <div class="uml-section">
+          <div>+ current_state: Enum</div>
+          <div>+ state_timer: float</div>
+          <div>+ tolerance_pos: float</div>
+        </div>
+        <div class="uml-section">
+          <div>+ compute_action(obs): Tensor</div>
+          <div>+ check_transition_condition(): bool</div>
+          <div>+ reset(): void</div>
+        </div>
+      </div>
+
+      <div class="uml-card" data-id="rb_fsm_engine">
+        <div class="uml-header">
+          <span class="stereotype">&laquo;State Machine&raquo;</span>
+          FiniteStateMachine
+        </div>
+        <div class="uml-section">
+          <div>+ states: dict[StateID, StateNode]</div>
+          <div>+ transitions: list[TransitionRule]</div>
+          <div>+ active_state: StateNode</div>
+        </div>
+        <div class="uml-section">
+          <div>+ register_state(id, handler): void</div>
+          <div>+ step(sensor_data): ActionCmd</div>
+          <span class="relation-badge">▲ Inherits BaseRuleController</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. 개발자 구현 계층 (Contabile 규칙 제어) -->
+    <div class="layer-column">
+      <div class="layer-title bg-custom">4. 개발자 구현 (Contabile 규칙 제어)</div>
+
+      <div class="uml-card" data-id="rb_contabile_fsm">
+        <div class="uml-header">
+          <span class="stereotype">&laquo;Concrete Controller&raquo;</span>
+          ContabilePopcornRuleController
+        </div>
+        <div class="uml-section">
+          <div>+ ik_solver: DifferentialIKController</div>
+          <div>+ planner: CartesianTrajectoryPlanner</div>
+          <div>+ stage: PopcornTaskStage (Enum)</div>
+        </div>
+        <div class="uml-section">
+          <div>- _state_open_microwave_door(): Tensor</div>
+          <div>- _state_pick_and_place_pouch(): Tensor</div>
+          <div>- _state_close_door_and_press_start(): Tensor</div>
+
+                    <div>- _state_unload_cooked_popcorn(): Tensor</div>
+          <span class="relation-badge">▲ Inherits FiniteStateMachine</span>
+        </div>
+      </div>
+
+      <div class="uml-card" data-id="rb_sim_runner">
+        <div class="uml-header">
+          <span class="stereotype">&laquo;Execution Script / ROS 2&raquo;</span>
+          ContabileRuleSimRunner
+        </div>
+        <div class="uml-section">
+          <div>+ sim: SimulationContext</div>
+          <div>+ scene: InteractiveScene</div>
+          <div>+ controller: ContabilePopcornRuleController</div>
+        </div>
+        <div class="uml-section">
+          <div>+ run_simulation_loop(): void</div>
+          <div>+ record_demo_trajectory(): HDF5</div>
+          <span class="relation-badge">◆ Connects Sim &amp; Rule Controller</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">링크가 클립보드에 복사되었습니다.</div>
+
+  <script>
+    const STORAGE_KEY = 'rule_based_class_hierarchy_inverted_v1';
+
+    function loadState() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const sharedIds = urlParams.get('inv');
+      let invertedIds = [];
+
+      if (sharedIds !== null) {
+        invertedIds = sharedIds ? sharedIds.split(',') : [];
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(invertedIds));
+      } else {
+        try {
+          invertedIds = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+        } catch (e) {
+          invertedIds = [];
+        }
+      }
+
+      document.querySelectorAll('.uml-card').forEach(card => {
+        const id = card.getAttribute('data-id');
+        if (invertedIds.includes(id)) {
+          card.classList.add('inverted');
+        } else {
+          card.classList.remove('inverted');
+        }
+      });
+    }
+
+    function saveState() {
+      const invertedIds = [];
+      document.querySelectorAll('.uml-card.inverted').forEach(card => {
+        invertedIds.push(card.getAttribute('data-id'));
+      });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(invertedIds));
+    }
+
+    document.querySelectorAll('.uml-card').forEach(card => {
+      card.addEventListener('click', () => {
+        card.classList.toggle('inverted');
+        saveState();
+      });
+    });
+
+    function resetAll() {
+      document.querySelectorAll('.uml-card').forEach(card => {
+        card.classList.remove('inverted');
+      });
+      localStorage.removeItem(STORAGE_KEY);
+      const url = new URL(window.location);
+      url.searchParams.delete('inv');
+      window.history.replaceState({}, '', url);
+    }
+
+    function copyShareLink() {
+      const invertedIds = [];
+      document.querySelectorAll('.uml-card.inverted').forEach(card => {
+        invertedIds.push(card.getAttribute('data-id'));
+      });
+      const url = new URL(window.location);
+      if (invertedIds.length > 0) {
+        url.searchParams.set('inv', invertedIds.join(','));
+      } else {
+        url.searchParams.delete('inv');
+      }
+      navigator.clipboard.writeText(url.toString()).then(() => {
+        const toast = document.getElementById('toast');
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 2200);
+      });
+    }
+
+    loadState();
+  </script>
+</body>
+</html>
