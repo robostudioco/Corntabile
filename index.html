@@ -87,6 +87,8 @@
       border: 1px solid rgba(248, 113, 113, 0.3);
       border-radius: 8px;
       padding: 16px;
+      word-break: break-all;
+      font-size: 0.9rem;
     }
 
     .folder-group {
@@ -212,7 +214,8 @@
     let groupedFiles = {};
 
     async function fetchAllHtmlFiles() {
-      const endpoint = ["https://", "https://github.com", OWNER, "/", REPO, "/git/trees/", BRANCH, "?recursive=1"].join("");
+      const apiHost = "https://github.com";
+      const endpoint = `https://${apiHost}/repos/${OWNER}/${REPO}/git/trees/${BRANCH}?recursive=1`;
 
       try {
         const response = await fetch(endpoint, {
@@ -222,7 +225,7 @@
         });
 
         if (!response.ok) {
-          throw new Error(`GitHub API 오류 (${response.status}): 저장소가 Public인지, 브랜치명이 '${BRANCH}'인지 확인해 주세요.`);
+          throw new Error(`HTTP ${response.status} 오류 (URL: ${endpoint})`);
         }
 
         const data = await response.json();
@@ -250,7 +253,7 @@
 
         renderTree("");
       } catch (err) {
-        contentEl.innerHTML = `<div class="error">${err.message}</div>`;
+        contentEl.innerHTML = `<div class="error"><strong>불러오기 실패:</strong> ${err.message}<br><small>호출 주소: ${endpoint}</small></div>`;
       }
     }
 
