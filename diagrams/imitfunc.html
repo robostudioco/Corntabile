@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>모방 학습 기능 흐름(Functional Flow) UML</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --text: #0f172a;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --head: #e2e8f0;
+      --arrow: #64748b;
+    }
+    body {
+      font-family: 'Pretendard', -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 24px;
+    }
+    .header {
+      max-width: 1200px;
+      margin: 0 auto 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 14px;
+    }
+    h1 { font-size: 1.35rem; margin: 0; }
+    .sub { font-size: 0.88rem; color: #475569; margin-top: 4px; }
+    button {
+      background: #1e293b;
+      color: #fff;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: #0f172a; }
+    .pipeline {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+      align-items: stretch;
+    }
+    @media (max-width: 960px) {
+      .pipeline { grid-template-columns: 1fr; }
+    }
+    .stage {
+      background: #eef2f6;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .stage-title {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: #334155;
+      border-bottom: 2px solid #94a3b8;
+      padding-bottom: 6px;
+    }
+    .uml-card {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      user-select: none;
+      overflow: hidden;
+    }
+    .uml-card:hover { transform: translateY(-2px); box-shadow: 0 6px 12px rgba(0,0,0,0.08); }
+    .card-head {
+      background: var(--head);
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .stereo { font-size: 0.72rem; color: #64748b; display: block; }
+    .title { font-size: 1rem; font-weight: 700; margin-top: 2px; }
+    .card-body {
+      padding: 10px 12px;
+      font-size: 0.82rem;
+      line-height: 1.5;
+    }
+    .io-tag {
+      display: inline-block;
+      font-family: monospace;
+      font-size: 0.75rem;
+      background: #f1f5f9;
+      padding: 2px 6px;
+      border-radius: 4px;
+      margin-top: 6px;
+      color: #334155;
+    }
+    .flow-arrow {
+      text-align: center;
+      font-weight: 800;
+      color: var(--arrow);
+      font-size: 0.85rem;
+    }
+    /* 색상 반전 스타일 */
+    .uml-card.inverted {
+      background: #0f172a;
+      color: #f8fafc;
+      border-color: #38bdf8;
+    }
+    .uml-card.inverted .card-head {
+      background: #1e293b;
+      border-bottom-color: #334155;
+    }
+    .uml-card.inverted .stereo { color: #94a3b8; }
+    .uml-card.inverted .io-tag { background: #1e293b; color: #38bdf8; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <h1>모방 학습(Imitation Learning) 기능 흐름 다이어그램</h1>
+      <div class="sub">클릭하면 기능 블록의 색상이 반전되며 상태가 자동 저장됩니다.</div>
+    </div>
+    <button id="resetBtn">색상 초기화</button>
+  </div>
+
+  <div class="pipeline">
+    <!-- 1단계 -->
+    <div class="stage">
+      <div class="stage-title">STEP 1. 시연 데이터 수집</div>
+      <div class="uml-card" data-id="fn-teleop">
+        <div class="card-head">
+          <span class="stereo">&lt;&lt;Function: Teleoperation&gt;&gt;</span>
+          <div class="title">1. 전문가 조작 입력</div>
+        </div>
+        <div class="card-body">
+          조이스틱/키보드로 Isaac Sim 로봇 팔(콘타빌레) 제어 명령 생성
+          <div class="io-tag">Out: ΔPose (EE 6-DoF)</div>
+        </div>
+      </div>
+      <div class="flow-arrow">▼ 상태·행동 동기화</div>
+      <div class="uml-card" data-id="fn-record">
+        <div class="card-head">
+          <span class="stereo">&lt;&lt;Function: Data Logging&gt;&gt;</span>
+          <div class="title">2. 시계열 궤적 기록</div>
+        </div>
+        <div class="card-body">
+          매 스텝의 관절각·카메라 영상과 행동을 쌍으로 묶어 저장
+          <div class="io-tag">Out: demos.hdf5</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2단계 -->
+    <div class="stage">
+      <div class="stage-title">STEP 2. 데이터 전처리</div>
+      <div class="uml-card" data-id="fn-filter">
+        <div class="card-head">
+          <span class="stereo">&lt;&lt;Function: Curation&gt;&gt;</span>
+          <div class="title">3. 유효 에피소드 선별</div>
+        </div>
+        <div class="card-body">
+          작업 실패 궤적 제거 및 정지 구간(Idle) 트리밍 수행
+          <div class="io-tag">In: Raw HDF5 → Clean HDF5</div>
+        </div>
+      </div>
+      <div class="flow-arrow">▼ 미니배치 구성</div>
+      <div class="uml-card" data-id="fn-chunk">
+        <div class="card-head">
+          <span class="stereo">&lt;&lt;Function: Normalization&gt;&gt;</span>
+          <div class="title">4. 정규화 및 시퀀스 분할</div>
+        </div>
+        <div class="card-body">
+          관측·행동 값 스케일링([-1, 1]) 및 과거 관측 창(Window) 슬라이싱
+          <div class="io-tag">Out: (Obs_Seq, Action_Chunk)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3단계 -->
+    <div class="stage">
+      <div class="stage-title">STEP 3. 정책 신경망 학습</div>
+      <div class="uml-card" data-id="fn-encode">
+        <div class="card-head">
+          <span class="stereo">&lt;&lt;Function: Feature Extraction&gt;&gt;</span>
+          <div class="title">5. 멀티모달 특징 추출</div>
+        </div>
+        <div class="card-body">
+          카메라 이미지(CNN/ViT)와 관절 상태(MLP)를 잠재 벡터로 융합
+          <div class="io-tag">Out: Latent Embedding</div>
+        </div>
+      </div>
+      <div class="flow-arrow">▼ 역전파 최적화</div>
+      <div class="uml-card" data-id="fn-train">
+        <div class="card-head">
+          <span class="stereo">&lt;&lt;Function: Behavior Cloning&gt;&gt;</span>
+          <div class="title">6. 행동 예측 및 가중치 갱신</div>
+        </div>
+        <div class="card-body">
+          예측 행동과 전문가 시연 행동 간 오차(MSE/Diffusion Loss) 최소화
+          <div class="io-tag">Out: policy.pt / policy.onnx</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4단계 -->
+    <div class="stage">
+      <div class="stage-title">STEP 4. 검증 및 실기 배포</div>
+      <div class="uml-card" data-id="fn-sim-eval">
+        <div class="card-head">
+          <span class="stereo">&lt;&lt;Function: Closed-Loop Eval&gt;&gt;</span>
+          <div class="title">7. Isaac Sim 폐루프 검증</div>
+        </div>
+        <div class="card-body">
+          학습된 정책을 시뮬레이션에 연결해 작업 성공률 및 충돌 여부 평가
+          <div class="io-tag">Metric: Success Rate (%)</div>
+        </div>
+      </div>
+      <div class="flow-arrow">▼ ROS 2 노드 탑재</div>
+      <div class="uml-card" data-id="fn-deploy">
+        <div class="card-head">
+          <span class="stereo">&lt;&lt;Function: Real-Time Inference&gt;&gt;</span>
+          <div class="title">8. Raspberry Pi 5 실기 추론</div>
+        </div>
+        <div class="card-body">
+          ONNX Runtime으로 실시간 추론 후 ROS 2 토픽으로 관절 목표값 발행
+          <div class="io-tag">Out: /joint_command</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const KEY = 'il_functional_uml_v1';
+    const cards = document.querySelectorAll('.uml-card');
+    const resetBtn = document.getElementById('resetBtn');
+
+    function load() {
+      const saved = JSON.parse(localStorage.getItem(KEY) || '[]');
+      cards.forEach(c => { if (saved.includes(c.dataset.id)) c.classList.add('inverted'); });
+    }
+    function save() {
+      const ids = Array.from(cards).filter(c => c.classList.contains('inverted')).map(c => c.dataset.id);
+      localStorage.setItem(KEY, JSON.stringify(ids));
+    }
+    cards.forEach(c => c.addEventListener('click', () => { c.classList.toggle('inverted'); save(); }));
+    resetBtn.addEventListener('click', () => {
+      cards.forEach(c => c.classList.remove('inverted'));
+      localStorage.removeItem(KEY);
+    });
+    load();
+  </script>
+</body>
+</html>

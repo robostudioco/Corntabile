@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>모방 학습 클래스 계층 구조(Hierarchy) UML</title>
+  <style>
+    :root {
+      --bg-page: #f1f5f9;
+      --text-main: #0f172a;
+      --card-bg: #ffffff;
+      --card-border: #cbd5e1;
+      --header-bg: #e2e8f0;
+      --line-color: #64748b;
+    }
+
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      margin: 0;
+      padding: 24px;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      max-width: 1280px;
+      margin: 0 auto 24px auto;
+      padding-bottom: 16px;
+      border-bottom: 2px solid #cbd5e1;
+    }
+
+    h1 {
+      font-size: 1.4rem;
+      margin: 0;
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      color: #475569;
+      margin-top: 4px;
+    }
+
+    .controls button {
+      background-color: #334155;
+      color: #ffffff;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .controls button:hover {
+      background-color: #0f172a;
+    }
+
+    .hierarchy-grid {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+      gap: 28px;
+    }
+
+    .tree-column {
+      background: #e2e8f0;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    .tree-title {
+      font-size: 1rem;
+      font-weight: 800;
+      color: #1e293b;
+      margin-bottom: 16px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid #94a3b8;
+    }
+
+    /* 계층 트리 연결선 */
+    .tree-level-1 {
+      position: relative;
+      margin-left: 24px;
+      padding-left: 20px;
+      border-left: 2px solid var(--line-color);
+      margin-top: 14px;
+    }
+
+    .tree-level-2 {
+      position: relative;
+      margin-left: 24px;
+      padding-left: 20px;
+      border-left: 2px dashed var(--line-color);
+      margin-top: 14px;
+    }
+
+    .inherit-badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #334155;
+      background: #cbd5e1;
+      padding: 2px 8px;
+      border-radius: 4px;
+      margin-bottom: 6px;
+    }
+
+    /* UML 카드 */
+    .uml-card {
+      background-color: var(--card-bg);
+      color: var(--text-main);
+      border: 2px solid var(--card-border);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      overflow: hidden;
+      user-select: none;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+    }
+
+    .uml-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    .uml-header {
+      background-color: var(--header-bg);
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--card-border);
+    }
+
+    .uml-stereotype {
+      font-size: 0.72rem;
+      color: #475569;
+      display: block;
+    }
+
+    .uml-classname {
+      font-size: 1.05rem;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 2px;
+    }
+
+    .tag {
+      font-size: 0.68rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
+    .tag-core { background: #e0e7ff; color: #3730a3; }
+    .tag-lib  { background: #fef3c7; color: #92400e; }
+    .tag-dev  { background: #dcfce7; color: #166534; }
+
+    .uml-body {
+      padding: 10px 14px;
+      font-family: 'Fira Code', 'Consolas', monospace;
+      font-size: 0.8rem;
+      line-height: 1.45;
+    }
+
+    .uml-body ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* 색상 반전 상태 */
+    .uml-card.inverted {
+      background-color: #0f172a;
+      color: #f8fafc;
+      border-color: #38bdf8;
+    }
+
+    .uml-card.inverted .uml-header {
+      background-color: #1e293b;
+      border-bottom-color: #334155;
+    }
+
+    .uml-card.inverted .uml-stereotype {
+      color: #94a3b8;
+    }
+
+    .uml-card.inverted .tag {
+      background-color: #0284c7;
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <div>
+      <h1>모방 학습(Imitation Learning) 클래스 계층 구조 UML</h1>
+      <div class="subtitle">상위 부모 클래스에서 하위 구현 클래스로의 상속(Inheritance) 계층을 나타냅니다. (클릭 시 색상 반전)</div>
+    </div>
+    <div class="controls">
+      <button id="resetBtn">색상 초기화</button>
+    </div>
+  </div>
+
+  <div class="hierarchy-grid">
+
+    <!-- 계층 1: 신경망 정책 계층 -->
+    <div class="tree-column">
+      <div class="tree-title">① 정책 신경망 계층 (Policy Hierarchy)</div>
+
+      <!-- Root -->
+      <div class="uml-card" data-id="h-nn-module">
+        <div class="uml-header">
+          <span class="uml-stereotype">&lt;&lt;Abstract Base Class&gt;&gt;</span>
+          <div class="uml-classname">torch.nn.Module <span class="tag tag-core">PyTorch Core</span></div>
+        </div>
+        <div class="uml-body">
+          <ul>
+            <li>+ forward(*input)</li>
+            <li>+ parameters() / state_dict()</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Level 1 -->
+      <div class="tree-level-1">
+        <div class="inherit-badge">▲ extends (상속)</div>
+        <div class="uml-card" data-id="h-base-policy">
+          <div class="uml-header">
+            <span class="uml-stereotype">&lt;&lt;Abstract Policy&gt;&gt;</span>
+            <div class="uml-classname">BasePolicyAlgo <span class="tag tag-lib">Robomimic / IL</span></div>
+          </div>
+          <div class="uml-body">
+            <ul>
+              <li># obs_encoder : ObservationGroupEncoder</li>
+              <li>+ compute_loss(batch) : Tensor</li>
+              <li>+ get_action(obs_dict) : Tensor</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Level 2 -->
+        <div class="tree-level-2">
+          <div class="inherit-badge">▲ extends (구체화)</div>
+          <div class="uml-card" data-id="h-bc-rnn">
+            <div class="uml-header">
+              <span class="uml-stereotype">&lt;&lt;Concrete Class&gt;&gt;</span>
+              <div class="uml-classname">BC_RNN / ACTPolicy <span class="tag tag-dev">개발자 선택/구현</span></div>
+            </div>
+            <div class="uml-body">
+              <ul>
+                <li>- temporal_net : LSTM / Transformer</li>
+                <li>- action_head : MLP</li>
+                <li>+ forward(obs_seq) : action_chunk</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 계층 2: 데이터 파이프라인 계층 -->
+    <div class="tree-column">
+      <div class="tree-title">② 시연 데이터 계층 (Dataset Hierarchy)</div>
+
+      <!-- Root -->
+      <div class="uml-card" data-id="h-torch-dataset">
+        <div class="uml-header">
+          <span class="uml-stereotype">&lt;&lt;Abstract Base Class&gt;&gt;</span>
+          <div class="uml-classname">torch.utils.data.Dataset <span class="tag tag-core">PyTorch Core</span></div>
+        </div>
+        <div class="uml-body">
+          <ul>
+            <li>+ __len__() : int</li>
+            <li>+ __getitem__(index) : Any</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Level 1 -->
+      <div class="tree-level-1">
+        <div class="inherit-badge">▲ extends (상속)</div>
+        <div class="uml-card" data-id="h-seq-dataset">
+          <div class="uml-header">
+            <span class="uml-stereotype">&lt;&lt;HDF5 Sequence Loader&gt;&gt;</span>
+            <div class="uml-classname">SequenceDataset <span class="tag tag-lib">Robomimic / IL</span></div>
+          </div>
+          <div class="uml-body">
+            <ul>
+              <li>- hdf5_file : h5py.File</li>
+              <li>- seq_length : int</li>
+              <li>+ get_item(idx) : dict[obs, act]</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Level 2 -->
+        <div class="tree-level-2">
+          <div class="inherit-badge">▲ extends (커스텀 전처리)</div>
+          <div class="uml-card" data-id="h-robot-dataset">
+            <div class="uml-header">
+              <span class="uml-stereotype">&lt;&lt;Concrete Class&gt;&gt;</span>
+              <div class="uml-classname">ContabileDemoDataset <span class="tag tag-dev">개발자 구현</span></div>
+            </div>
+            <div class="uml-body">
+              <ul>
+                <li>- joint_normalizer : MinMaxScaler</li>
+                <li>- image_aug : ColorJitter</li>
+                <li>+ __getitem__(idx) : NormalizedBatch</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 계층 3: 시뮬레이션 환경 계층 -->
+    <div class="tree-column">
+      <div class="tree-title">③ 시뮬레이션 및 수집 계층 (Isaac Lab Hierarchy)</div>
+
+      <!-- Root -->
+      <div class="uml-card" data-id="h-gym-env">
+        <div class="uml-header">
+          <span class="uml-stereotype">&lt;&lt;Interface / Base&gt;&gt;</span>
+          <div class="uml-classname">gymnasium.Env <span class="tag tag-core">Standard Interface</span></div>
+        </div>
+        <div class="uml-body">
+          <ul>
+            <li>+ step(action) : (obs, rew, term, trunc, info)</li>
+            <li>+ reset() : (obs, info)</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Level 1 -->
+      <div class="tree-level-1">
+        <div class="inherit-badge">▲ extends (상속)</div>
+        <div class="uml-card" data-id="h-isaac-env">
+          <div class="uml-header">
+            <span class="uml-stereotype">&lt;&lt;Isaac Lab Core&gt;&gt;</span>
+            <div class="uml-classname">ManagerBasedRLEnv <span class="tag tag-lib">Isaac Lab</span></div>
+          </div>
+          <div class="uml-body">
+            <ul>
+              <li>+ scene : InteractiveScene</li>
+              <li>+ observation_manager : ObservationManager</li>
+              <li>+ action_manager : ActionManager</li>
+            </ul>
+          </div>
+
+          
+                  </div>
+
+        <!-- Level 2 -->
+        <div class="tree-level-2">
+          <div class="inherit-badge">▲ extends (태스크 환경)</div>
+          <div class="uml-card" data-id="h-contabile-env">
+            <div class="uml-header">
+              <span class="uml-stereotype">&lt;&lt;Concrete Env&gt;&gt;</span>
+              <div class="uml-classname">ContabileManipulationEnv <span class="tag tag-dev">개발자 구현</span></div>
+            </div>
+            <div class="uml-body">
+              <ul>
+                <li>+ cfg : ContabileEnvCfg</li>
+                <li>+ record_teleop_demo() : HDF5</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'il_hierarchy_uml_state_v1';
+    const cards = document.querySelectorAll('.uml-card');
+    const resetBtn = document.getElementById('resetBtn');
+
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        cards.forEach(card => {
+          if (saved.includes(card.dataset.id)) {
+            card.classList.add('inverted');
+          }
+        });
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function saveState() {
+      const invertedIds = Array.from(cards)
+        .filter(card => card.classList.contains('inverted'))
+        .map(card => card.dataset.id);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(invertedIds));
+    }
+
+    cards.forEach(card => {
+      card.addEventListener('click', () => {
+        card.classList.toggle('inverted');
+        saveState();
+      });
+    });
+
+    resetBtn.addEventListener('click', () => {
+      cards.forEach(card => card.classList.remove('inverted'));
+      localStorage.removeItem(STORAGE_KEY);
+    });
+
+    loadState();
+  </script>
+</body>
+</html>
