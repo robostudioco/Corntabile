@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contabile 시각·청각 분리 학습 및 추론 처리 다이어그램</title>
+  <style>
+    :root {
+      --bg-page: #f4f6f9;
+      --bg-card: #ffffff;
+      --border-card: #cbd5e1;
+      --text-main: #0f172a;
+      --text-sub: #475569;
+      --accent-vision: #2563eb;
+      --accent-audio: #059669;
+      --accent-control: #7c3aed;
+      --badge-bg: #e2e8f0;
+      --badge-text: #1e293b;
+      --arrow-color: #64748b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      padding: 24px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 2px solid #e2e8f0;
+    }
+
+    header h1 {
+      font-size: 1.45rem;
+      font-weight: 700;
+    }
+
+    header p {
+      font-size: 0.9rem;
+      color: var(--text-sub);
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+    }
+
+    button {
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #ffffff;
+      color: #1e293b;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    button:hover {
+      background: #f1f5f9;
+    }
+
+    .section-box {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 28px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+
+    .section-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-title span.tag {
+      font-size: 0.75rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #334155;
+    }
+
+    /* 파이프라인 행 레이아웃 */
+    .pipeline-row {
+      display: grid;
+      grid-template-columns: 1fr 32px 1fr 32px 1fr 32px 1fr;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .pipeline-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .arrow {
+      text-align: center;
+      font-size: 1.25rem;
+      font-weight: bold;
+      color: var(--arrow-color);
+      user-select: none;
+    }
+
+    /* 클릭 가능한 다이어그램 카드 */
+    .node {
+      background-color: var(--bg-card);
+      border: 2px solid var(--border-card);
+      border-radius: 8px;
+      padding: 14px;
+      cursor: pointer;
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.1s ease;
+      user-select: none;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .node:active {
+      transform: scale(0.98);
+    }
+
+    .node.vision {
+      border-top: 4px solid var(--accent-vision);
+    }
+
+    .node.audio {
+      border-top: 4px solid var(--accent-audio);
+    }
+
+    .node.control {
+      border-top: 4px solid var(--accent-control);
+    }
+
+    .node-badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: var(--badge-bg);
+      color: var(--badge-text);
+      margin-bottom: 6px;
+      width: fit-content;
+    }
+
+    .node h3 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .node p {
+      font-size: 0.82rem;
+      color: var(--text-sub);
+    }
+
+    /* 클릭 시 색상 반전 상태 */
+    .node.inverted {
+      background-color: #0f172a;
+      color: #f8fafc;
+      border-color: #38bdf8;
+    }
+
+    .node.inverted p {
+      color: #cbd5e1;
+    }
+
+    .node.inverted .node-badge {
+      background-color: #334155;
+      color: #38bdf8;
+    }
+
+    /* 추론 단계 그리드 (후기 융합) */
+    .inference-grid {
+      display: grid;
+      grid-template-columns: 1fr 36px 1.2fr 36px 1fr;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .dual-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .state-list {
+      margin-top: 8px;
+      padding-left: 16px;
+      font-size: 0.8rem;
+      color: inherit;
+    }
+
+    .state-list li {
+      margin-bottom: 4px;
+    }
+
+    @media (max-width: 900px) {
+      .pipeline-row,
+      .inference-grid {
+        grid-template-columns: 1fr;
+      }
+      .arrow {
+        transform: rotate(90deg);
+        margin: 4px 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Contabile 시각·청각 분리 학습 및 추론 아키텍처</h1>
+        <p>카드를 클릭하면 색상이 반전되어 검토/진행 상태를 표시할 수 있습니다. (상태 자동 저장)</p>
+      </div>
+      <div class="controls">
+        <button type="button" onclick="resetStates()">선택 초기화</button>
+      </div>
+    </header>
+
+    <!-- 1. 학습 단계 -->
+    <section class="section-box">
+      <div class="section-title">
+        <span>1. 분리 학습 파이프라인 (PC / Workstation)</span>
+        <span class="tag">독립 모델 학습 &amp; ONNX 변환</span>
+      </div>
+
+      <!-- 시각 트랙 -->
+      <div class="pipeline-row">
+        <div class="node vision" data-id="train-vis-1">
+          <div>
+            <span class="node-badge">시각 데이터 생성</span>
+            <h3>Isaac Sim / Isaac Lab</h3>
+            <p>팝콘 봉지 물리·조명 렌더링 및 로봇 팔 조작 환경 시뮬레이션</p>
+          </div>
+        </div>
+        <div class="arrow">➔</div>
+        <div class="node vision" data-id="train-vis-2">
+          <div>
+            <span class="node-badge">이미지 전처리</span>
+            <h3>OpenCV</h3>
+            <p>리사이즈, 크롭, RGB 변환 및 정규화 텐서 배열 생성</p>
+          </div>
+        </div>
+        <div class="arrow">➔</div>
+        <div class="node vision" data-id="train-vis-3">
+          <div>
+            <span class="node-badge">제어 정책 학습</span>
+            <h3>PyTorch (RL / IL)</h3>
+            <p>봉지 파지, 전자레인지 문 개폐 및 투입·배출 동작 정책 학습</p>
+          </div>
+        </div>
+        <div class="arrow">➔</div>
+        <div class="node vision" data-id="train-vis-4">
+          <div>
+            <span class="node-badge">배포 모델 추출</span>
+            <h3>Vision Policy (.onnx)</h3>
+            <p>엣지 추론용 경량 시각 제어 모델 추출</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 청각 트랙 -->
+      <div class="pipeline-row">
+        <div class="node audio" data-id="train-aud-1">
+          <div>
+            <span class="node-badge">청각 데이터 합성</span>
+            <h3>실제 녹음 오디오 + 노이즈</h3>
+            <p>팝콘 터지는 소리(WAV)에 전자레인지 모터·팬 소음 증강 합성</p>
+          </div>
+        </div>
+        <div class="arrow">➔</div>
+        <div class="node audio" data-id="train-aud-2">
+          <div>
+            <span class="node-badge">오디오 전처리</span>
+            <h3>Torchaudio / Librosa</h3>
+            <p>1초 윈도우 슬라이싱 및 2D Mel-Spectrogram 변환</p>
+          </div>
+        </div>
+        <div class="arrow">➔</div>
+        <div class="node audio" data-id="train-aud-3">
+          <div>
+            <span class="node-badge">조리 상태 분류 학습</span>
+            <h3>PyTorch (Audio CNN)</h3>
+            <p>조리 초기 / 활발한 팝핑 / 팝핑 둔화(완료 직전) 상태 분류 학습</p>
+          </div>
+        </div>
+        <div class="arrow">➔</div>
+        <div class="node audio" data-id="train-aud-4">
+          <div>
+            <span class="node-badge">배포 모델 추출</span>
+            <h3>Audio Classifier (.onnx)</h3>
+            <p>엣지 추론용 경량 음향 판별 모델 추출</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 추론 단계 -->
+    <section class="section-box">
+      <div class="section-title">
+        <span>2. 실시간 추론 및 후기 융합 제어 (Raspberry Pi 5 + ROS 2)</span>
+        <span class="tag">상태 머신 기반 교대 실행</span>
+      </div>
+
+      <div class="inference-grid">
+        <!-- 좌측: 센서 및 개별 추론 노드 -->
+        <div class="dual-col">
+          <div class="node vision" data-id="inf-vis-node">
+            <div>
+              <span class="node-badge">ROS 2 시각 노드</span>
+              <h3>카메라 ➔ OpenCV ➔ Vision ONNX</h3>
+              <p><strong>[활성 시점]</strong> 투입·배출 단계에서만 추론 실행 (조리 대기 중에는 연산 절약)</p>
+            </div>
+          </div>
+
+          <div class="node audio" data-id="inf-aud-node">
+            <div>
+              <span class="node-badge">ROS 2 청각 노드</span>
+              <h3>마이크 ➔ Torchaudio ➔ Audio ONNX</h3>
+              <p><strong>[활성 시점]</strong> 전자레인지 가동 중에만 실시간 팝핑 간격 분석 및 토픽 발행</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="arrow">➔</div>
+
+        <!-- 중앙: 후기 융합 메인 제어기 -->
+        <div class="node control" data-id="inf-fsm">
+          <div>
+            <span class="node-badge">후기 융합 (Late Fusion)</span>
+            <h3>메인 제어기 (State Machine)</h3>
+            <p>두 노드의 토픽을 수신해 작업 단계별로 모델을 교대 활성화</p>
+            <ul class="state-list">
+              <li><strong>1단계 (투입):</strong> 시각 ONNX 활성 → 봉지 투입 및 문 닫기</li>
+              <li><strong>2단계 (조리 대기):</strong> 시각 대기 / 청각 ONNX 활성 → 터지는 간격 2초 이상 벌어지면 완료 판정</li>
+              <li><strong>3단계 (배출):</strong> 청각 종료 / 시각 ONNX 재활성 → 문 열고 팝콘 회수</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="arrow">➔</div>
+
+        <!-- 우측: 하드웨어 액추에이터 -->
+        <div class="dual-col">
+          <div class="node control" data-id="inf-act-arm">
+            <div>
+              <span class="node-badge">하드웨어 제어</span>
+              <h3>로봇 팔 (Manipulator)</h3>
+              <p>관절 제어 명령 수신 후 파지, 문 개폐, 봉지 이동 수행</p>
+            </div>
+          </div>
+
+          <div class="node control" data-id="inf-act-mw">
+            <div>
+              <span class="node-badge">하드웨어 제어</span>
+              <h3>전자레인지 제어 인터페이스</h3>
+              <p>조리 시작 및 완료 신호에 따른 즉시 가열 정지</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "contabile_fusion_diagram_state_v1";
+
+    function loadStates() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+        document.querySelectorAll(".node").forEach((node) => {
+          const id = node.dataset.id;
+          if (saved[id]) {
+            node.classList.add("inverted");
+          }
+        });
+      } catch (e) {
+        console.warn("상태 불러오기 실패:", e);
+      }
+    }
+
+    function saveStates() {
+      const state = {};
+      document.querySelectorAll(".node").forEach((node) => {
+        if (node.classList.contains("inverted")) {
+          state[node.dataset.id] = true;
+        }
+      });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function resetStates() {
+      document.querySelectorAll(".node").forEach((node) => {
+        node.classList.remove("inverted");
+      });
+      localStorage.removeItem(STORAGE_KEY);
+    }
+
+    document.querySelectorAll(".node").forEach((node) => {
+      node.addEventListener("click", () => {
+        node.classList.toggle("inverted");
+        saveStates();
+      });
+    });
+
+    loadStates();
+  </script>
+</body>
+</html>
+
+  
+  
