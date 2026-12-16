@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contabile - State Machine Diagram</title>
+  <style>
+    :root {
+      --bg-color: #f4f6f9;
+      --text-color: #1e293b;
+      --card-bg: #ffffff;
+      --card-border: #64748b;
+      --composite-bg: #f8fafc;
+      --composite-border: #94a3b8;
+      --label-bg: #ffffff;
+      --label-border: #cbd5e1;
+      --inv-bg: #0f172a;
+      --inv-text: #f8fafc;
+      --inv-border: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      padding: 24px;
+      min-height: 100vh;
+    }
+
+    .toolbar {
+      max-width: 960px;
+      margin: 0 auto 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #ffffff;
+      padding: 16px 24px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .toolbar-title h1 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .toolbar-title p {
+      font-size: 0.85rem;
+      color: #64748b;
+      margin-top: 4px;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    button:hover {
+      background: #f1f5f9;
+      border-color: #94a3b8;
+    }
+
+    button.primary {
+      background: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+    }
+
+    button.primary:hover {
+      background: #1e293b;
+    }
+
+    .canvas-wrapper {
+      max-width: 960px;
+      margin: 0 auto;
+      overflow-x: auto;
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+      padding: 32px;
+    }
+
+    .diagram-container {
+      position: relative;
+      width: 760px;
+      height: 1180px;
+      margin: 0 auto;
+    }
+
+    svg.connections {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Start Node */
+    .start-node {
+      position: absolute;
+      left: 336px;
+      top: 20px;
+      width: 28px;
+      height: 28px;
+      background-color: #0f172a;
+      border-radius: 50%;
+      z-index: 3;
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .start-node:hover {
+      transform: scale(1.1);
+    }
+
+    .start-node.inverted {
+      background-color: #38bdf8;
+      box-shadow: 0 0 0 4px #0f172a;
+    }
+
+    /* Composite State Container */
+    .composite-state {
+      position: absolute;
+      left: 205px;
+      top: 390px;
+      width: 290px;
+      height: 550px;
+      background-color: var(--composite-bg);
+      border: 2px solid var(--composite-border);
+      border-radius: 12px;
+      z-index: 1;
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .composite-header {
+      padding: 10px 14px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #475569;
+      border-bottom: 1px solid #e2e8f0;
+      cursor: pointer;
+      border-radius: 10px 10px 0 0;
+      user-select: none;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .composite-state.inverted {
+      background-color: #1e293b;
+      border-color: var(--inv-border);
+    }
+
+    .composite-state.inverted .composite-header {
+      background-color: #0f172a;
+      color: #38bdf8;
+      border-bottom-color: #334155;
+    }
+
+    /* State Card */
+    .state-card {
+      position: absolute;
+      background-color: var(--card-bg);
+      border: 2px solid var(--card-border);
+      border-radius: 10px;
+      padding: 12px 18px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--text-color);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+      z-index: 3;
+      cursor: pointer;
+      user-select: none;
+      transform: translateX(-50%);
+      transition: transform 0.15s ease, background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .state-card:hover {
+      transform: translateX(-50%) translateY(-2px);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.1);
+    }
+
+    .state-card.inverted {
+      background-color: var(--inv-bg);
+      color: var(--inv-text);
+      border-color: var(--inv-border);
+    }
+
+    /* Transition Labels */
+    .trans-label {
+      position: absolute;
+      background-color: var(--label-bg);
+      border: 1px solid var(--label-border);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 0.76rem;
+      color: #475569;
+      white-space: nowrap;
+      z-index: 2;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .legend {
+      max-width: 960px;
+      margin: 16px auto 0;
+      display: flex;
+      gap: 20px;
+      font-size: 0.8rem;
+      color: #475569;
+      padding: 0 8px;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="toolbar">
+    <div class="toolbar-title">
+      <h1>Contabile - 작업 실행 및 예외 복구 상태 머신 (State Machine)</h1>
+      <p>상태 박스를 클릭하면 색상이 반전되며 현재 브라우저에 상태가 자동 저장됩니다.</p>
+    </div>
+    <div class="toolbar-actions">
+      <button id="btn-share" class="primary">상태 URL 복사</button>
+      <button id="btn-reset">선택 초기화</button>
+    </div>
+  </div>
+
+  <div class="canvas-wrapper">
+    <div class="diagram-container">
+      <!-- SVG Connections -->
+      <svg class="connections" viewBox="0 0 760 1180">
+        <defs>
+          <marker id="arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto">
+            <path d="M2,2 L10,6 L2,10 L4,6 Z" fill="#475569" />
+          </marker>
+        </defs>
+
+        <!-- Start -> Idle -->
+        <line x1="350" y1="48" x2="350" y2="128" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+
+        <!-- Idle -> SimModelLoaded -->
+        <line x1="350" y1="174" x2="350" y2="258" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+
+        <!-- SimModelLoaded -> ExecutingTask -->
+        <line x1="350" y1="304" x2="350" y2="388" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+
+        <!-- ExecutingTask Internal Flow -->
+        <!-- Top border -> PickAndPlace -->
+        <line x1="350" y1="432" x2="350" y2="518" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+        <!-- PickAndPlace -> MicrowaveControl -->
+        <line x1="350" y1="564" x2="350" y2="638" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+        <!-- MicrowaveControl -> AcousticMonitoring -->
+        <line x1="350" y1="684" x2="350" y2="758" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+        <!-- AcousticMonitoring -> UnloadPopcorn -->
+        <line x1="350" y1="804" x2="350" y2="878" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+
+        <!-- Return Path: ExecutingTask -> Idle (조리 완료 및 서빙 종료) -->
+        <polyline points="495,435 555,435 555,151 395,151" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+
+        <!-- ExecutingTask -> DomainShiftDetected -->
+        <line x1="350" y1="940" x2="350" y2="1018" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+
+        <!-- DomainShiftDetected -> SafeFallback -->
+        <line x1="350" y1="1064" x2="350" y2="1128" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+
+        <!-- Return Path: SafeFallback -> Idle (상태 안정화 후 복구) -->
+        <polyline points="425,1151 670,1151 670,151 395,151" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow)" />
+      </svg>
+
+      <!-- Start Node -->
+      <div class="start-node" data-id="start" title="Initial State"></div>
+      <div class="trans-label" style="left: 350px; top: 88px;">시스템 초기화</div>
+
+      <!-- Idle -->
+      <div class="state-card" data-id="idle" style="left: 350px; top: 130px; min-width: 90px;">Idle</div>
+      <div class="trans-label" style="left: 350px; top: 216px;">학습된 정책 로드 완료</div>
+
+      <!-- SimModelLoaded -->
+      <div class="state-card" data-id="sim_loaded" style="left: 350px; top: 260px; min-width: 170px;">SimModelLoaded</div>
+      <div class="trans-label" style="left: 350px; top: 346px;">조리 시작 명령</div>
+
+      <!-- Return Label 1 -->
+      <div class="trans-label" style="left: 555px; top: 346px;">조리 완료 및 서빙 종료</div>
+
+      <!-- ExecutingTask Composite State -->
+      <div class="composite-state" data-id="executing_task">
+        <div class="composite-header">ExecutingTask</div>
+      </div>
+
+      <div class="trans-label" style="left: 350px; top: 476px;">봉지 투입</div>
+      <div class="state-card" data-id="pick_and_place" style="left: 350px; top: 520px; min-width: 160px;">PickAndPlace</div>
+
+      <div class="trans-label" style="left: 350px; top: 602px;">도어 닫기 및 작동</div>
+      <div class="state-card" data-id="microwave_control" style="left: 350px; top: 640px; min-width: 185px;">MicrowaveControl</div>
+
+      <div class="trans-label" style="left: 350px; top: 722px;">팝콘 터지는 소리 감지</div>
+      <div class="state-card" data-id="acoustic_monitoring" style="left: 350px; top: 760px; min-width: 195px;">AcousticMonitoring</div>
+
+      <div class="trans-label" style="left: 350px; top: 842px;">조리 완료 판정</div>
+      <div class="state-card" data-id="unload_popcorn" style="left: 350px; top: 880px; min-width: 165px;">UnloadPopcorn</div>
+
+      <!-- Exception Path -->
+      <div class="trans-label" style="left: 350px; top: 980px;">센서 노이즈/물리 오차 임계치 초과</div>
+
+            <div class="state-card" data-id="domain_shift" style="left: 350px; top: 1020px; min-width: 205px;">DomainShiftDetected</div>
+
+      <div class="trans-label" style="left: 350px; top: 1096px;">안전 모드 전환 (속도 감속/대기)</div>
+      <div class="state-card" data-id="safe_fallback" style="left: 350px; top: 1130px; min-width: 150px;">SafeFallback</div>
+
+      <!-- Return Label 2 -->
+      <div class="trans-label" style="left: 550px; top: 1151px;">상태 안정화 후 복구</div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <div>● 초기 상태 (Initial State)</div>
+    <div>▭ 단일 상태 (State)</div>
+    <div>▣ 복합 상태 (Composite State - ExecutingTask 헤더 클릭 시 전체 반전)</div>
+    <div>→ 상태 전이 (Transition &amp; Trigger)</div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "contabile_state_machine_uml_v1";
+    const clickTargets = document.querySelectorAll(".state-card, .start-node");
+    const compositeBox = document.querySelector(".composite-state");
+    const compositeHeader = document.querySelector(".composite-header");
+
+    function getAllIds() {
+      const ids = [];
+      clickTargets.forEach(el => {
+        if (el.classList.contains("inverted")) {
+          ids.push(el.getAttribute("data-id"));
+        }
+      });
+      if (compositeBox.classList.contains("inverted")) {
+        ids.push(compositeBox.getAttribute("data-id"));
+      }
+      return ids;
+    }
+
+    function applyState(activeIds) {
+      clickTargets.forEach(el => {
+        const id = el.getAttribute("data-id");
+        el.classList.toggle("inverted", activeIds.includes(id));
+      });
+      const compId = compositeBox.getAttribute("data-id");
+      compositeBox.classList.toggle("inverted", activeIds.includes(compId));
+    }
+
+    function loadState() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const shared = urlParams.get("sel");
+      let activeIds = [];
+
+      if (shared) {
+        activeIds = shared.split(",").filter(Boolean);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(activeIds));
+      } else {
+        try {
+          activeIds = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+        } catch (e) {
+          activeIds = [];
+        }
+      }
+      applyState(activeIds);
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(getAllIds()));
+    }
+
+    clickTargets.forEach(el => {
+      el.addEventListener("click", () => {
+        el.classList.toggle("inverted");
+        saveState();
+      });
+    });
+
+    compositeHeader.addEventListener("click", () => {
+      compositeBox.classList.toggle("inverted");
+      saveState();
+    });
+
+    document.getElementById("btn-reset").addEventListener("click", () => {
+      applyState([]);
+      localStorage.removeItem(STORAGE_KEY);
+      const url = new URL(window.location);
+      url.searchParams.delete("sel");
+      window.history.replaceState({}, "", url);
+    });
+
+    document.getElementById("btn-share").addEventListener("click", () => {
+      const activeIds = getAllIds();
+      const url = new URL(window.location);
+      if (activeIds.length > 0) {
+        url.searchParams.set("sel", activeIds.join(","));
+      } else {
+        url.searchParams.delete("sel");
+      }
+
+      navigator.clipboard.writeText(url.toString()).then(() => {
+        const btn = document.getElementById("btn-share");
+        const origText = btn.textContent;
+        btn.textContent = "복사 완료!";
+        setTimeout(() => { btn.textContent = origText; }, 1500);
+      });
+    });
+
+    loadState();
+  </script>
+</body>
+</html>
+
+      

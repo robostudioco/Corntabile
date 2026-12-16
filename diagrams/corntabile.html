@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contabile - System Architecture UML Class Diagram</title>
+  <style>
+    :root {
+      --bg-color: #f4f6f9;
+      --text-color: #1e293b;
+      --card-bg: #ffffff;
+      --card-border: #cbd5e1;
+      --header-bg: #f8fafc;
+      --line-color: #64748b;
+      --accent-class: #10b981;
+      --accent-interface: #6366f1;
+      --accent-abstract: #f59e0b;
+      --inv-bg: #0f172a;
+      --inv-text: #f8fafc;
+      --inv-border: #38bdf8;
+      --inv-header: #1e293b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      padding: 24px;
+      min-height: 100vh;
+    }
+
+    .toolbar {
+      max-width: 1440px;
+      margin: 0 auto 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #ffffff;
+      padding: 16px 24px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .toolbar-title h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .toolbar-title p {
+      font-size: 0.85rem;
+      color: #64748b;
+      margin-top: 4px;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    button:hover {
+      background: #f1f5f9;
+      border-color: #94a3b8;
+    }
+
+    button.primary {
+      background: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+    }
+
+    button.primary:hover {
+      background: #1e293b;
+    }
+
+    .canvas-wrapper {
+      max-width: 1440px;
+      margin: 0 auto;
+      overflow-x: auto;
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+      padding: 32px;
+    }
+
+    .diagram-container {
+      position: relative;
+      width: 1360px;
+      height: 820px;
+      margin: 0 auto;
+    }
+
+    svg.connections {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .uml-card {
+      position: absolute;
+      background-color: var(--card-bg);
+      border: 2px solid var(--card-border);
+      border-radius: 8px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+      z-index: 2;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.15s ease, background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+      font-size: 0.8rem;
+      overflow: hidden;
+    }
+
+    .uml-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.1);
+    }
+
+    .uml-card.inverted {
+      background-color: var(--inv-bg);
+      color: var(--inv-text);
+      border-color: var(--inv-border);
+    }
+
+    .card-header {
+      background-color: var(--header-bg);
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--card-border);
+      text-align: center;
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .uml-card.inverted .card-header {
+      background-color: var(--inv-header);
+      border-bottom-color: #334155;
+    }
+
+    .stereotype {
+      font-size: 0.72rem;
+      color: #64748b;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .uml-card.inverted .stereotype {
+      color: #94a3b8;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      color: #ffffff;
+      font-size: 0.7rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .badge.c { background-color: var(--accent-class); }
+    .badge.i { background-color: var(--accent-interface); }
+    .badge.a { background-color: var(--accent-abstract); }
+
+    .card-section {
+      padding: 8px 12px;
+      border-bottom: 1px solid #e2e8f0;
+      font-family: "Fira Code", "Consolas", monospace;
+      font-size: 0.74rem;
+      line-height: 1.5;
+    }
+
+    .uml-card.inverted .card-section {
+      border-bottom-color: #334155;
+    }
+
+    .card-section:last-child {
+      border-bottom: none;
+    }
+
+    .member {
+      white-space: nowrap;
+    }
+
+    .vis-priv { color: #ef4444; font-weight: bold; }
+    .vis-prot { color: #f59e0b; font-weight: bold; }
+    .vis-pub  { color: #10b981; font-weight: bold; }
+
+    .uml-card.inverted .vis-priv { color: #fca5a5; }
+    .uml-card.inverted .vis-prot { color: #fcd34d; }
+    .uml-card.inverted .vis-pub  { color: #6ee7b7; }
+
+    .legend {
+      max-width: 1440px;
+      margin: 16px auto 0;
+      display: flex;
+      gap: 24px;
+      font-size: 0.8rem;
+      color: #475569;
+      padding: 0 8px;
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="toolbar">
+    <div class="toolbar-title">
+      <h1>Contabile - 팝콘 조리 로봇 시스템 아키텍처 (UML Class Diagram)</h1>
+      <p>카드를 클릭하면 색상이 반전되며 현재 브라우저에 상태가 자동 저장됩니다. (Sim-to-Real / Isaac Sim &amp; RPi 5)</p>
+    </div>
+    <div class="toolbar-actions">
+      <button id="btn-share" class="primary">상태 URL 복사</button>
+      <button id="btn-reset">선택 초기화</button>
+    </div>
+  </div>
+
+  <div class="canvas-wrapper">
+    <div class="diagram-container" id="diagram">
+      <!-- SVG Connections -->
+      <svg class="connections" viewBox="0 0 1360 820">
+        <defs>
+          <!-- Aggregation Diamond (Hollow) -->
+          <marker id="diamond" viewBox="0 0 16 16" refX="15" refY="8" markerWidth="12" markerHeight="12" orient="auto-start-reverse">
+            <polygon points="1,8 8,3 15,8 8,13" fill="#ffffff" stroke="#475569" stroke-width="1.5"/>
+          </marker>
+          <!-- Arrowhead -->
+          <marker id="arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="10" markerHeight="10" orient="auto">
+            <path d="M2,2 L10,6 L2,10" fill="none" stroke="#475569" stroke-width="1.5"/>
+          </marker>
+          <!-- Generalization / Realization Triangle (Hollow) -->
+          <marker id="triangle" viewBox="0 0 16 16" refX="14" refY="8" markerWidth="12" markerHeight="12" orient="auto">
+            <polygon points="2,2 14,8 2,14" fill="#ffffff" stroke="#475569" stroke-width="1.5"/>
+          </marker>
+        </defs>
+
+        <!-- Orchestrator Aggregation Lines -->
+        <!-- To IRobotArm -->
+        <polyline points="520,115 160,115 160,260" fill="none" stroke="#475569" stroke-width="1.5" marker-start="url(#diamond)" marker-end="url(#arrow)"/>
+        <!-- To IMultimodalSensor -->
+        <polyline points="550,185 490,260" fill="none" stroke="#475569" stroke-width="1.5" marker-start="url(#diamond)" marker-end="url(#arrow)"/>
+        <!-- To IMicrowaveController -->
+        <polyline points="810,185 870,260" fill="none" stroke="#475569" stroke-width="1.5" marker-start="url(#diamond)" marker-end="url(#arrow)"/>
+        <!-- To IInferencePolicy -->
+        <polyline points="840,115 1200,115 1200,260" fill="none" stroke="#475569" stroke-width="1.5" marker-start="url(#diamond)" marker-end="url(#arrow)"/>
+
+        <!-- IRobotArm Realizations -->
+        <polyline points="85,540 85,460 160,460 160,385" fill="none" stroke="#475569" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#triangle)"/>
+        <polyline points="235,540 235,460 160,460 160,385" fill="none" stroke="#475569" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#triangle)"/>
+
+        <!-- IMultimodalSensor -> BaseMultimodalSensor Realization -->
+        <line x1="490" y1="450" x2="490" y2="385" stroke="#475569" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#triangle)"/>
+
+        <!-- BaseMultimodalSensor -> IsaacSimSensor & RealRPiSensor Inheritance -->
+        <polyline points="395,630 395,595 490,595 490,565" fill="none" stroke="#475569" stroke-width="1.5" marker-end="url(#triangle)"/>
+        <polyline points="595,630 595,595 490,595 490,565" fill="none" stroke="#475569" stroke-width="1.5" marker-end="url(#triangle)"/>
+
+        <!-- IMicrowaveController -> SimMicrowave & RealMicrowaveRelay Realizations -->
+        <polyline points="795,460 795,425 870,425 870,395" fill="none" stroke="#475569" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#triangle)"/>
+        <polyline points="955,460 955,425 870,425 870,395" fill="none" stroke="#475569" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#triangle)"/>
+
+        <!-- IInferencePolicy Realizations -->
+        <polyline points="1130,540 1130,460 1200,460 1200,385" fill="none" stroke="#475569" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#triangle)"/>
+        <polyline points="1275,540 1275,460 1200,460 1200,385" fill="none" stroke="#475569" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#triangle)"/>
+      </svg>
+
+      <!-- 1. PopcornCookingOrchestrator -->
+      <div class="uml-card" data-id="orchestrator" style="left: 520px; top: 20px; width: 320px;">
+        <div class="card-header">
+          <div class="title-row">
+            <span class="badge c">C</span>
+            <span>PopcornCookingOrchestrator</span>
+          </div>
+        </div>
+        <div class="card-section">
+          <div class="member"><span class="vis-priv">-</span>arm: IRobotArm</div>
+          <div class="member"><span class="vis-priv">-</span>sensor: IMultimodalSensor</div>
+
+          
+                    <div class="member"><span class="vis-priv">-</span>microwave: IMicrowaveController</div>
+          <div class="member"><span class="vis-priv">-</span>policy: IInferencePolicy</div>
+        </div>
+        <div class="card-section">
+          <div class="member"><span class="vis-pub">+</span>runCookingCycle(): void</div>
+          <div class="member"><span class="vis-pub">+</span>emergencyStop(): void</div>
+        </div>
+      </div>
+
+      <!-- 2. IRobotArm -->
+      <div class="uml-card" data-id="i_arm" style="left: 40px; top: 260px; width: 240px;">
+        <div class="card-header">
+          <span class="stereotype">&laquo;interface&raquo;</span>
+          <div class="title-row">
+            <span class="badge i">I</span>
+            <span>IRobotArm</span>
+          </div>
+        </div>
+        <div class="card-section">
+          <div class="member"><span class="vis-pub">+</span>moveToPose(pose: Pose): bool</div>
+          <div class="member"><span class="vis-pub">+</span>setGripper(open: bool): bool</div>
+          <div class="member"><span class="vis-pub">+</span>getJointStates(): float[]</div>
+        </div>
+      </div>
+
+      <!-- 2-1. IsaacSimArm -->
+      <div class="uml-card" data-id="sim_arm" style="left: 15px; top: 540px; width: 140px;">
+        <div class="card-header">
+          <div class="title-row">
+            <span class="badge c">C</span>
+            <span>IsaacSimArm</span>
+          </div>
+        </div>
+        <div class="card-section">
+          <div class="member"><span class="vis-priv">-</span>articulation: Obj</div>
+        </div>
+        <div class="card-section">
+          <div class="member"><span class="vis-pub">+</span>moveToPose(): bool</div>
+          <div class="member"><span class="vis-pub">+</span>setGripper(): bool</div>
+        </div>
+      </div>
+
+      <!-- 2-2. ROS2RobotArm -->
+      <div class="uml-card" data-id="ros2_arm" style="left: 165px; top: 540px; width: 140px;">
+        <div class="card-header">
+          <div class="title-row">
+            <span class="badge c">C</span>
+            <span>ROS2RobotArm</span>
+          </div>
+        </div>
+        <div class="card-section">
+          <div class="member"><span class="vis-priv">-</span>cmdPub: Node</div>
+        </div>
+        <div class="card-section">
+          <div class="member"><span class="vis-pub">+</span>moveToPose(): bool</div>
+          <div class="member"><span class="vis-pub">+</span>setGripper(): bool</div>
+        </div>
+      </div>
+
+      <!-- 3. IMultimodalSensor -->
+      <div class="uml-card" data-id="i_sensor" style="left: 370px; top: 260px; width: 240px;">
+        <div class="card-header">
+          <span class="stereotype">&laquo;interface&raquo;</span>
+          <div class="title-row">
+            <span class="badge i">I</span>
+            <span>IMultimodalSensor</span>
+          </div>
+        </div>
+        <div class="card-section">
+          <div class="member"><span class="vis-pub">+</span>getCameraFrame(): Image</div>
+          <div class="member"><span class="vis-pub">+</span>getAudioChunk(): float[]</div>
+        </div>
+      </div>
+
+      <!-- 3-1. BaseMultimodalSensor -->
+      <div class="uml-card" data-id="base_sensor" style="left: 335px; top: 450px; width: 310px;">
+        <div class="card-header">
+          <div class="title-row">
+            <span class="badge a">A</span>
+            <span>BaseMultimodalSensor</span>
+          </div>
+        </div>
+        <div class="card-section">
+          <div class="member"><span class="vis-prot">#</span>sampleRate: int</div>
+        </div>
+        <div class="card-section">
+          <div class="member"><span class="vis-pub">+</span>getNormalizedObservation(): float[]</div>
+          <div class="member"><span class="vis-prot">#</span>extractAudioFeatures(rawAudio: float[]): float[]</div>
+        </div>
+      </div>
+
+      <!-- 3-2. IsaacSimSensor -->
+      <div class="uml-card" data-id="sim_sensor" style="left: 315px; top: 630px; width: 185px;">
+        <div class="card-header">
+          <div class="title-row">
+            <span class="badge c">C</span>
+            <span>IsaacSimSensor</span>
+          </div>
+        </div>
+        <div class="card-section">
+          <div class="member"><span class="vis-priv">-</span>simCameraPrim: Object</div>
+        </div>
+        <div class="card-section">
+          <div class="member"><span class="vis-pub">+</span>getCameraFrame(): Image</div>
+          <div class="member"><span class="vis-pub">+</span>getAudioChunk(): float[]</div>
+        </div>
+      </div>
+
+      <!-- 3-3. RealRPiSensor -->
+      <div class="uml-card" data-id="rpi_sensor" style="left: 510px; top: 630px; width: 195px;">
+        <div class="card-header">
+          <div class="title-row">
+            <span class="badge c">C</span>
+            <span>RealRPiSensor</span>
+          </div>
+        </div>
+        <div class="card-section">
+          <div class="member"><span class="vis-priv">-</span>usbCameraNode: Object</div>
+          <div class="member"><span class="vis-priv">-</span>micArrayNode: Object</div>
+        </div>
+        <div class="card-section">
+          <div class="member"><span class="vis-pub">+</span>getCameraFrame(): Image</div>
+          <div class="member"><span class="vis-pub">+</span>getAudioChunk(): float[]</div>
+        </div>
+      </div>
+
+      <!-- 4. IMicrowaveController -->
+      <div class="uml-card" data-id="i_microwave" style="left: 745px; top: 260px; width: 250px;">
+        <div class="card-header">
+          <span class="stereotype">&laquo;interface&raquo;</span>
+          <div class="title-row">
+            <span class="badge i">I</span>
+            <span>IMicrowaveController</span>
+          </div>
+        </div>
+        <div class="card-section">
+          <div class="member"><span class="vis-pub">+</span>openDoor(): bool</div>
+          <div class="member"><span class="vis-pub">+</span>closeDoor(): bool</div>
+          <div class="member"><span class="vis-pub">+</span>startCooking(seconds: int): bool</div>
+        </div>
+      </div>
+
+      <!-- 4-1. SimMicrowave -->
+      <div class="uml-card" data-id="sim_microwave" style="left: 715px; top: 460px; width: 155px;">
+        <div class="card-header">
+          <div class="title-row">
+            <span class="badge c">C</span>
+            <span>SimMicrowave</span>
+          </div>
+        </div>
+        <div class="card-section">
+          <div class="member"><span class="vis-priv">-</span>doorJoint: Object</div>
+        </div>
+        <div class="card-section">
+          <div class="member"><span class="vis-pub">+</span>openDoor(): bool</div>
+          <div class="member"><span class="vis-pub">+</span>closeDoor(): bool</div>
+          <div class="member"><span class="vis-pub">+</span>startCooking(): bool</div>
+        </div>
+      </div>
+
+      <!-- 4-2. RealMicrowaveRelay -->
+      <div class="uml-card" data-id="real_microwave" style="left: 880px; top: 460px; width: 195px;">
+        <div class="card-header">
+          <div class="title-row">
+            <span class="badge c">C</span>
+            <span>RealMicrowaveRelay</span>
+          </div>
+        </div>
+        <div class="card-section">
+          <div class="member"><span class="vis-priv">-</span>gpioPin: int</div>
+        </div>
+        <div class="card-section">
+          <div class="member"><span class="vis-pub">+</span>openDoor(): bool</div>
+          <div class="member"><span class="vis-pub">+</span>closeDoor(): bool</div>
+          <div class="member"><span class="vis-pub">+</span>startCooking(seconds: int): bool</div>
+        </div>
+      </div>
+
+      <!-- 5. IInferencePolicy -->
+      <div class="uml-card" data-id="i_policy" style="left: 1080px; top: 260px; width: 240px;">
+        <div class="card-header">
+          <span class="stereotype">&laquo;interface&raquo;</span>
+          <div class="title-row">
+            <span class="badge i">I</span>
+            <span>IInferencePolicy</span>
+          </div>
+        </div>
+        <div class="card-section">
+          <div class="member"><span class="vis-pub">+</span>predictAction(obs: float[]): Action</div>
+          <div class="member"><span class="vis-pub">+</span>isCookingComplete(obs): bool</div>
+        </div>
+      </div>
+
+      <!-- 5-1. PyTorchPolicy -->
+      <div class="uml-card" data-id="pytorch_policy" style="left: 1065px; top: 540px; width: 135px;">
+        <div class="card-header">
+          <div class="title-row">
+            <span class="badge c">C</span>
+            <span>PyTorchPolicy</span>
+          </div>
+        </div>
+        <div class="card-section">
+          <div class="member"><span class="vis-priv">-</span>model: Module</div>
+        </div>
+        <div class="card-section">
+          <div class="member"><span class="vis-pub">+</span>predictAction()</div>
+        </div>
+      </div>
+
+      <!-- 5-2. ONNXPolicy -->
+      <div class="uml-card" data-id="onnx_policy" style="left: 1210px; top: 540px; width: 135px;">
+        <div class="card-header">
+          <div class="title-row">
+            <span class="badge c">C</span>
+            <span>ONNXPolicy</span>
+          </div>
+        </div>
+        <div class="card-section">
+          <div class="member"><span class="vis-priv">-</span>ortSession: Obj</div>
+        </div>
+        <div class="card-section">
+          <div class="member"><span class="vis-pub">+</span>predictAction()</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item"><span class="badge c">C</span> Class (구현 클래스)</div>
+    <div class="legend-item"><span class="badge i">I</span> Interface (인터페이스)</div>
+    <div class="legend-item"><span class="badge a">A</span> Abstract Class (추상 클래스)</div>
+    <div class="legend-item">◇ Aggregation (집합 연관)</div>
+    <div class="legend-item">◁── Inheritance (상속)</div>
+    <div class="legend-item">◁-- Realization (인터페이스 구현)</div>
+  </div>
+
+  <script>
+
+      const STORAGE_KEY = "contabile_sys_arch_uml_v1";
+    const cards = document.querySelectorAll(".uml-card");
+
+    function loadState() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const shared = urlParams.get("sel");
+      let activeIds = [];
+
+      if (shared) {
+        activeIds = shared.split(",").filter(Boolean);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(activeIds));
+      } else {
+        try {
+          activeIds = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+        } catch (e) {
+          activeIds = [];
+        }
+      }
+
+      cards.forEach(card => {
+        const id = card.getAttribute("data-id");
+        if (activeIds.includes(id)) {
+          card.classList.add("inverted");
+        }
+      });
+    }
+
+    function saveState() {
+      const activeIds = Array.from(cards)
+        .filter(c => c.classList.contains("inverted"))
+        .map(c => c.getAttribute("data-id"));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(activeIds));
+    }
+
+    cards.forEach(card => {
+      card.addEventListener("click", () => {
+        card.classList.toggle("inverted");
+        saveState();
+      });
+    });
+
+    document.getElementById("btn-reset").addEventListener("click", () => {
+      cards.forEach(c => c.classList.remove("inverted"));
+      localStorage.removeItem(STORAGE_KEY);
+      const url = new URL(window.location);
+      url.searchParams.delete("sel");
+      window.history.replaceState({}, "", url);
+    });
+
+    document.getElementById("btn-share").addEventListener("click", () => {
+      const activeIds = Array.from(cards)
+        .filter(c => c.classList.contains("inverted"))
+        .map(c => c.getAttribute("data-id"));
+
+      const url = new URL(window.location);
+      if (activeIds.length > 0) {
+        url.searchParams.set("sel", activeIds.join(","));
+      } else {
+        url.searchParams.delete("sel");
+      }
+
+      navigator.clipboard.writeText(url.toString()).then(() => {
+        const btn = document.getElementById("btn-share");
+        const origText = btn.textContent;
+        btn.textContent = "복사 완료!";
+        setTimeout(() => { btn.textContent = origText; }, 1500);
+      });
+    });
+
+    loadState();
+  </script>
+</body>
+</html>
