@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contabile - Sim-to-Real Sequence Diagram</title>
+  <style>
+    :root {
+      --bg-color: #f4f6f9;
+      --text-color: #1e293b;
+      --card-bg: #ffffff;
+      --card-border: #64748b;
+      --line-color: #94a3b8;
+      --inv-bg: #0f172a;
+      --inv-text: #f8fafc;
+      --inv-border: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      padding: 24px;
+      min-height: 100vh;
+    }
+
+    .toolbar {
+      max-width: 1120px;
+      margin: 0 auto 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #ffffff;
+      padding: 16px 24px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .toolbar-title h1 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .toolbar-title p {
+      font-size: 0.85rem;
+      color: #64748b;
+      margin-top: 4px;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    button:hover {
+      background: #f1f5f9;
+      border-color: #94a3b8;
+    }
+
+    button.primary {
+      background: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+    }
+
+    button.primary:hover {
+      background: #1e293b;
+    }
+
+    .canvas-wrapper {
+      max-width: 1120px;
+      margin: 0 auto;
+      overflow-x: auto;
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+      padding: 36px 24px;
+    }
+
+    .diagram-container {
+      position: relative;
+      width: 1040px;
+      height: 1080px;
+      margin: 0 auto;
+    }
+
+    svg.connections {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Actor Node (Circular Icon + Label matching screenshot) */
+    .actor-node {
+      position: absolute;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background-color: var(--card-bg);
+      border: 1.5px solid transparent;
+      cursor: pointer;
+      user-select: none;
+      z-index: 3;
+      transition: all 0.2s ease;
+    }
+
+    .actor-node:hover {
+      border-color: #cbd5e1;
+      background-color: #f8fafc;
+    }
+
+    .actor-node.inverted {
+      background-color: var(--inv-bg);
+      color: var(--inv-text);
+      border-color: var(--inv-border);
+    }
+
+    .actor-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1.8px solid #475569;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.2s ease;
+    }
+
+    .actor-node.inverted .actor-icon {
+      border-color: #38bdf8;
+    }
+
+    .actor-icon svg {
+      width: 22px;
+      height: 22px;
+      stroke: #475569;
+      fill: none;
+      stroke-width: 1.8;
+      transition: stroke 0.2s ease;
+    }
+
+    .actor-node.inverted .actor-icon svg {
+      stroke: #38bdf8;
+    }
+
+    .actor-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    /* Participant Box (System / Module) */
+    .participant-node {
+      position: absolute;
+      transform: translateX(-50%);
+      background-color: var(--card-bg);
+      border: 2px solid var(--card-border);
+      border-radius: 8px;
+      padding: 12px 18px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 0.86rem;
+      color: var(--text-color);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+      cursor: pointer;
+      user-select: none;
+      z-index: 3;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+
+    .participant-node:hover {
+      transform: translateX(-50%) translateY(-2px);
+      box-shadow: 0 6px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    .participant-node.inverted {
+      background-color: var(--inv-bg);
+      color: var(--inv-text);
+      border-color: var(--inv-border);
+    }
+
+    /* Loop / Alt Frame */
+    .seq-frame {
+      position: absolute;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      background-color: rgba(248, 250, 252, 0.55);
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .frame-tag {
+      display: inline-block;
+      background-color: #e2e8f0;
+      color: #334155;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 6px 0 6px 0;
+    }
+
+    /* Message Badge (Clickable) */
+    .msg-label {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      background-color: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #334155;
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+      z-index: 4;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+      transition: all 0.2s ease;
+    }
+
+    .msg-label:hover {
+      border-color: #64748b;
+      transform: translate(-50%, -105%);
+    }
+
+    .msg-label.inverted {
+      background-color: var(--inv-bg);
+      color: var(--inv-text);
+      border-color: var(--inv-border);
+    }
+
+    .legend {
+      max-width: 1120px;
+      margin: 16px auto 0;
+      display: flex;
+      gap: 20px;
+      font-size: 0.8rem;
+      color: #475569;
+      padding: 0 8px;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="toolbar">
+    <div class="toolbar-title">
+      <h1>Contabile - Sim-to-Real 학습·배포·피드백 시퀀스 다이어그램</h1>
+      <p>상·하단 액터, 시스템 카드 또는 메시지 라벨을 클릭하면 색상이 반전되며 자동 저장됩니다.</p>
+    </div>
+    <div class="toolbar-actions">
+      <button id="btn-share" class="primary">상태 URL 복사</button>
+      <button id="btn-reset">선택 초기화</button>
+    </div>
+  </div>
+
+  <div class="canvas-wrapper">
+    <div class="diagram-container">
+      <!-- SVG Lifelines & Arrows -->
+      <svg class="connections" viewBox="0 0 1040 1080">
+        <defs>
+          <marker id="arrow-solid" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto">
+            <path d="M2,2 L10,6 L2,10 L4,6 Z" fill="#475569" />
+          </marker>
+          <marker id="arrow-open" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto">
+            <path d="M2,2 L10,6 L2,10" fill="none" stroke="#475569" stroke-width="1.6" />
+          </marker>
+        </defs>
+
+        <!-- Vertical Dashed Lifelines -->
+        <line x1="130" y1="105" x2="130" y2="965" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="6,5" />
+        <line x1="400" y1="90" x2="400" y2="975" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="6,5" />
+        <line x1="660" y1="90" x2="660" y2="975" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="6,5" />
+        <line x1="910" y1="105" x2="910" y2="965" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="6,5" />
+
+        <!-- Activation Bars -->
+        <rect x="394" y="185" width="12" height="260" fill="#e2e8f0" stroke="#64748b" stroke-width="1.2" rx="2" />
+        <rect x="654" y="255" width="12" height="190" fill="#e2e8f0" stroke="#64748b" stroke-width="1.2" rx="2" />
+        <rect x="904" y="545" width="12" height="210" fill="#e2e8f0" stroke="#64748b" stroke-width="1.2" rx="2" />
+
+        <!-- Message 1: AI 엔지니어 -> Isaac Sim -->
+        <line x1="130" y1="185" x2="392" y2="185" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow-solid)" />
+
+        <!-- Message 2: AI 엔지니어 -> PyTorch Trainer -->
+        <line x1="130" y1="255" x2="652" y2="255" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow-solid)" />
+
+        <!-- Message 3: PyTorch Trainer -> Isaac Sim (병렬 환경 롤아웃) -->
+        <line x1="654" y1="325" x2="408" y2="325" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow-solid)" />
+
+        <!-- Message 4: Isaac Sim -> PyTorch Trainer (관측/보상 반환) -->
+        <line x1="406" y1="385" x2="652" y2="385" stroke="#475569" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#arrow-open)" />
+
+        <!-- Message 5: PyTorch Trainer -> AI 엔지니어 (학습 완료 및 ONNX 변환) -->
+        <line x1="654" y1="445" x2="132" y2="445" stroke="#475569" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#arrow-open)" />
+
+        <!-- Message 6: AI 엔지니어 -> 실제 로봇 (RPi 5) (양자화 ONNX 모델 배포) -->
+        <line x1="130" y1="545" x2="902" y2="545" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow-solid)" />
+
+        <!-- Message 7: 실제 로봇 Self-Call (멀티모달 센서 추론 및 조리 실행) -->
+        <polyline points="916,605 975,605 975,645 918,645" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow-solid)" />
+
+        <!-- Message 8: 실제 로봇 (RPi 5) -> AI 엔지니어 (Reality Gap 오차 로그 전송) -->
+        <line x1="904" y1="745" x2="132" y2="745" stroke="#475569" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#arrow-open)" />
+
+        <!-- Message 9: AI 엔지니어 -> Isaac Sim (System ID 파라미터 보정 및 재학습) -->
+        <line x1="130" y1="860" x2="398" y2="860" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow-solid)" />
+      </svg>
+
+      <!-- Frames -->
+      <div class="seq-frame" style="left: 90px; top: 285px; width: 610px; height: 125px;">
+        <span class="frame-tag">loop [강화학습 에피소드 반복]</span>
+      </div>
+      <div class="seq-frame" style="left: 90px; top: 695px; width: 865px; height: 195px;">
+
+        
+                <span class="frame-tag">opt [Reality Gap 임계치 초과 시 보정]</span>
+      </div>
+
+      <!-- Top Participants -->
+      <div class="actor-node" data-id="top_eng" style="left: 130px; top: 20px;">
+        <div class="actor-icon">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="8" r="3.5" />
+            <path d="M5.5 19.5c1.5-3.5 11.5-3.5 13 0" />
+          </svg>
+        </div>
+        <span class="actor-label">AI 엔지니어</span>
+      </div>
+
+      <div class="participant-node" data-id="top_sim" style="left: 400px; top: 38px;">
+        Isaac Sim (가상 환경)
+      </div>
+
+      <div class="participant-node" data-id="top_trainer" style="left: 660px; top: 38px;">
+        강화학습 트레이너 (PyTorch)
+      </div>
+
+      <div class="actor-node" data-id="top_robot" style="left: 910px; top: 20px;">
+        <div class="actor-icon">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="8" r="3.5" />
+            <path d="M5.5 19.5c1.5-3.5 11.5-3.5 13 0" />
+          </svg>
+        </div>
+        <span class="actor-label">실제 로봇 (RPi 5)</span>
+      </div>
+
+      <!-- Messages -->
+      <div class="msg-label" data-id="msg1" style="left: 260px; top: 180px;">
+        1. 물리 환경 및 도메인 무작위화 설정
+      </div>
+      <div class="msg-label" data-id="msg2" style="left: 260px; top: 250px;">
+        2. 정책(Policy) 학습 시작 요청
+      </div>
+      <div class="msg-label" data-id="msg3" style="left: 530px; top: 320px;">
+        3. 병렬 환경 액션(Action) 실행
+      </div>
+      <div class="msg-label" data-id="msg4" style="left: 530px; top: 380px;">
+        4. 관측(Obs) 및 보상(Reward) 반환
+      </div>
+      <div class="msg-label" data-id="msg5" style="left: 390px; top: 440px;">
+        5. 학습 검증 완료 및 ONNX 양자화 추출
+      </div>
+      <div class="msg-label" data-id="msg6" style="left: 520px; top: 540px;">
+        6. 경량화 추론 모델(ONNX) 배포
+      </div>
+      <div class="msg-label" data-id="msg7" style="left: 880px; top: 598px;">
+        7. 멀티모달 센서 추론 및 조리 수행
+      </div>
+      <div class="msg-label" data-id="msg8" style="left: 520px; top: 740px;">
+        8. 현장 센서/구동 오차(Reality Gap) 로그 반환
+      </div>
+      <div class="msg-label" data-id="msg9" style="left: 265px; top: 855px;">
+        9. 물리 파라미터 재조정(System ID) 및 Fine-tuning
+      </div>
+
+      <!-- Bottom Participants -->
+      <div class="actor-node" data-id="bot_eng" style="left: 130px; top: 965px;">
+        <div class="actor-icon">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="8" r="3.5" />
+            <path d="M5.5 19.5c1.5-3.5 11.5-3.5 13 0" />
+          </svg>
+        </div>
+        <span class="actor-label">AI 엔지니어</span>
+      </div>
+
+      <div class="participant-node" data-id="bot_sim" style="left: 400px; top: 975px;">
+        Isaac Sim (가상 환경)
+      </div>
+
+      <div class="participant-node" data-id="bot_trainer" style="left: 660px; top: 975px;">
+        강화학습 트레이너 (PyTorch)
+      </div>
+
+      <div class="actor-node" data-id="bot_robot" style="left: 910px; top: 965px;">
+        <div class="actor-icon">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="8" r="3.5" />
+            <path d="M5.5 19.5c1.5-3.5 11.5-3.5 13 0" />
+          </svg>
+        </div>
+        <span class="actor-label">실제 로봇 (RPi 5)</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="legend">
+    <div>👤 액터 (Actor - 사람 및 엣지 하드웨어)</div>
+    <div>▭ 참여자 (Participant - 소프트웨어/시뮬레이터)</div>
+    <div>──▶ 동기 호출 (Synchronous Message)</div>
+    <div>--&gt; 응답 및 피드백 (Return / Feedback)</div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "contabile_sim2real_sequence_v1";
+    const items = document.querySelectorAll(".actor-node, .participant-node, .msg-label");
+
+    function loadState() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const shared = urlParams.get("sel");
+      let activeIds = [];
+
+      if (shared) {
+        activeIds = shared.split(",").filter(Boolean);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(activeIds));
+      } else {
+        try {
+          activeIds = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+        } catch (e) {
+          activeIds = [];
+        }
+      }
+
+      items.forEach(item => {
+        const id = item.getAttribute("data-id");
+        if (activeIds.includes(id)) {
+          item.classList.add("inverted");
+        }
+      });
+    }
+
+    function saveState() {
+      const activeIds = Array.from(items)
+        .filter(el => el.classList.contains("inverted"))
+        .map(el => el.getAttribute("data-id"));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(activeIds));
+    }
+
+    items.forEach(item => {
+      item.addEventListener("click", () => {
+        item.classList.toggle("inverted");
+        saveState();
+      });
+    });
+
+    document.getElementById("btn-reset").addEventListener("click", () => {
+      items.forEach(el => el.classList.remove("inverted"));
+      localStorage.removeItem(STORAGE_KEY);
+      const url = new URL(window.location);
+      url.searchParams.delete("sel");
+      window.history.replaceState({}, "", url);
+    });
+
+    document.getElementById("btn-share").addEventListener("click", () => {
+      const activeIds = Array.from(items)
+        .filter(el => el.classList.contains("inverted"))
+        .map(el => el.getAttribute("data-id"));
+
+      const url = new URL(window.location);
+      if (activeIds.length > 0) {
+        url.searchParams.set("sel", activeIds.join(","));
+      } else {
+        url.searchParams.delete("sel");
+      }
+
+      navigator.clipboard.writeText(url.toString()).then(() => {
+        const btn = document.getElementById("btn-share");
+        const origText = btn.textContent;
+        btn.textContent = "복사 완료!";
+        setTimeout(() => { btn.textContent = origText; }, 1500);
+      });
+    });
+
+    loadState();
+  </script>
+</body>
+</html>
