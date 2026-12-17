@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Isaac Sim 센서별 독립 시뮬레이션 및 로봇 온보드 추론 파이프라인</title>
+<style>
+  :root {
+    --bg: #f1f5f9; --card: #ffffff; --text: #0f172a; --sub: #475569; --border: #cbd5e1;
+    --inv-bg: #0f172a; --inv-text: #f8fafc; --inv-sub: #94a3b8; --inv-accent: #38bdf8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Pretendard', system-ui, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.45; }
+  header {
+    max-width: 1360px; margin: 0 auto 20px; background: var(--card); padding: 18px 24px;
+    border-radius: 12px; border: 1px solid var(--border); display: flex; flex-wrap: wrap;
+    justify-content: space-between; align-items: center; gap: 12px;
+  }
+  h1 { font-size: 1.25rem; font-weight: 800; }
+  header p { font-size: 0.85rem; color: var(--sub); margin-top: 2px; }
+  .toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .badge-count { background: #e0f2fe; color: #0369a1; padding: 6px 12px; border-radius: 99px; font-weight: 700; font-size: 0.82rem; }
+  button { padding: 7px 13px; border-radius: 8px; border: 1px solid var(--border); background: #fff; font-weight: 600; font-size: 0.82rem; cursor: pointer; }
+  button:hover { background: #f8fafc; }
+  button.primary { background: #2563eb; color: #fff; border-color: #2563eb; }
+  button.danger { color: #dc2626; border-color: #fecaca; }
+
+  .wrap { max-width: 1360px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+  .stage { background: rgba(255,255,255,0.65); border: 1.5px solid var(--border); border-radius: 14px; padding: 16px; }
+  .stage-hd { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px dashed var(--border); }
+  .step-pill { background: #1e293b; color: #fff; font-size: 0.75rem; font-weight: 800; padding: 3px 9px; border-radius: 6px; }
+  .stage-hd h2 { font-size: 1rem; font-weight: 800; }
+  .stage-hd span.note { margin-left: auto; font-size: 0.8rem; color: var(--sub); }
+
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  @media (max-width: 1024px) { .grid-4, .grid-3 { grid-template-columns: repeat(2, 1fr); } .note { display: none; } }
+  @media (max-width: 640px) { .grid-4, .grid-3 { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--card); border: 1.5px solid var(--border); border-radius: 10px; padding: 14px;
+    cursor: pointer; transition: 0.18s ease; display: flex; flex-direction: column; justify-content: space-between;
+    box-shadow: 0 2px 6px rgba(15,23,42,0.04); user-select: none;
+  }
+  .card:hover { transform: translateY(-2px); border-color: #94a3b8; }
+  .card.inv { background: var(--inv-bg); color: var(--inv-text); border-color: var(--inv-accent); }
+  .card.inv .sub, .card.inv li { color: var(--inv-sub); }
+  .card.inv .io { background: #1e293b; border-color: #334155; color: #e2e8f0; }
+  .card.inv .tag { background: #1e293b; color: var(--inv-accent); }
+
+  .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .tag { font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 5px; background: #e2e8f0; color: #334155; }
+  .chk { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #cbd5e1; display: grid; place-items: center; font-size: 0.7rem; font-weight: 900; color: transparent; }
+  .card.inv .chk { background: var(--inv-accent); border-color: var(--inv-accent); color: #0f172a; }
+
+  .title { font-size: 0.94rem; font-weight: 800; margin-bottom: 4px; }
+  .sub { font-size: 0.79rem; color: var(--sub); margin-bottom: 9px; }
+  ul { list-style: none; margin-bottom: 10px; }
+  li { font-size: 0.78rem; color: #334155; padding-left: 12px; position: relative; margin-bottom: 3px; }
+  li::before { content: "•"; position: absolute; left: 0; color: #2563eb; font-weight: bold; }
+  .card.inv li::before { color: var(--inv-accent); }
+
+  .io { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px 8px; font-size: 0.74rem; font-family: monospace; color: #334155; }
+  .io b { display: block; font-size: 0.7rem; opacity: 0.8; margin-bottom: 1px; }
+
+  .arrow { text-align: center; font-size: 0.78rem; font-weight: 700; color: #475569; }
+  .arrow span { background: #fff; border: 1px solid var(--border); padding: 3px 12px; border-radius: 99px; display: inline-block; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Isaac Sim 센서별 독립 시뮬레이션 → 학습 → 독립 로봇 추론 데이터 배포 전체 절차</h1>
+    <p>카드를 클릭하면 색상이 반전되며 진행 상태가 브라우저에 자동 저장됩니다.</p>
+  </div>
+  <div class="toolbar">
+    <span class="badge-count" id="cnt">완료: 0 / 13</span>
+    <button class="primary" onclick="shareUrl()">URL 복사</button>
+    <button onclick="setAll(true)">전체 반전</button>
+    <button class="danger" onclick="resetAll()">초기화</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- STAGE 1 -->
+  <section class="stage">
+    <div class="stage-hd">
+      <span class="step-pill">STAGE 1</span>
+      <h2>Isaac Sim 센서별 독립 시뮬레이션 실행 및 원시 결과값 출력</h2>
+      <span class="note">연산 부하와 샘플링 주기가 다른 센서를 분리 구동하여 수집 속도 극대화</span>
+    </div>
+    <div class="grid-4">
+      <div class="card" data-id="1a">
+        <div>
+          <div class="top"><span class="tag">시각 (Vision)</span><span class="chk">✓</span></div>
+          <div class="title">1-A. RGB-D 카메라 단독 시뮬레이션</div>
+          <div class="sub">OmniReplicator 기반 시각 렌더링</div>
+          <ul>
+            <li>조명·배경·카메라 각도 도메인 무작위화(DR)</li>
+            <li>RGB 영상, Depth 맵, 객체 바운딩 박스 추출</li>
+            <li>렌더링 부하 격리를 위해 별도 인스턴스 실행</li>
+          </ul>
+        </div>
+        <div class="io"><b>출력 (30Hz)</b>rgb_*.png, depth_*.npy, bbox.json</div>
+      </div>
+
+      <div class="card" data-id="1b">
+        <div>
+          <div class="top"><span class="tag">관절·상태 (State)</span><span class="chk">✓</span></div>
+          <div class="title">1-B. 로봇 기구학·물리 시뮬레이션</div>
+          <div class="sub">Headless 고속 병렬 PhysX 환경</div>
+          <ul>
+            <li>관절 위치(q), 속도(dq), 토크 및 엔드이펙터 좌표</li>
+            <li>렌더링 비활성화로 수백 개 환경 동시 수집</li>
+            <li>전문가 궤적(모방) 또는 RL 에피소드 기록</li>
+          </ul>
+        </div>
+        <div class="io"><b>출력 (100~200Hz)</b>joint_states.parquet, actions.npy</div>
+      </div>
+
+      <div class="card" data-id="1c">
+        <div>
+          <div class="top"><span class="tag">음향 (Audio)</span><span class="chk">✓</span></div>
+          <div class="title">1-C. 물리 이벤트 기반 음향 합성</div>
+          <div class="sub">상태 트리거 연동 오디오 생성</div>
+          <ul>
+            <li>물리 충돌·조리 상태 변화 이벤트 타임스탬프 추출</li>
+            <li>실측 오디오 샘플 + 환경 노이즈 합성 증강</li>
+            <li>시각 엔진 없이 경량 이벤트 로그로 생성</li>
+          </ul>
+        </div>
+        <div class="io"><b>출력 (16kHz)</b>audio_clip.wav, event_ts.json</div>
+      </div>
+
+      <div class="card" data-id="1d">
+        <div>
+          <div class="top"><span class="tag">힘·접촉 (Tactile)</span><span class="chk">✓</span></div>
+          <div class="title">1-D. 그리퍼 F/T 및 접촉 시뮬레이션</div>
+          <div class="sub">Contact Sensor API 물리 스텝 동기화</div>
+          <ul>
+            <li>그리퍼 패드 접촉 여부 및 6축 외력(Wrench) 측정</li>
+            <li>마찰 계수 및 파지 하중 변형 시나리오 수집</li>
+            <li>물리 스텝과 1:1 정밀 주기로 데이터 기록</li>
+          </ul>
+        </div>
+        <div class="io"><b>출력 (200~500Hz)</b>ft_wrench.npy, contact_flag.csv</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="arrow"><span>▼ 원시 출력 파일(Raw Outputs) 수집 및 전처리 파이프라인 진입</span></div>
+
+  <!-- STAGE 2 -->
+  <section class="stage">
+    <div class="stage-hd">
+      <span class="step-pill">STAGE 2</span>
+      <h2>이종 센서 데이터 전처리, 시간 동기화 및 학습 데이터셋 패키징</h2>
+      <span class="note">서로 다른 주파수(Hz)의 센서 결과를 단일 타임라인 텐서로 병합</span>
+    </div>
+    <div class="grid-3">
+      <div class="card" data-id="2a">
+        <div>
+          <div class="top"><span class="tag">전처리·특징 추출</span><span class="chk">✓</span></div>
+          <div class="title">2-A. 모달리티별 정규화 및 변환</div>
+          <div class="sub">OpenCV · Librosa · NumPy 파이프라인</div>
+          <ul>
+            <li>영상: 224×224 리사이즈, ROI 크롭, 픽셀 정규화</li>
+            <li>음향: STFT → Log-Mel Spectrogram 변환</li>
+            <li>관절/힘: 평균·표준편차(norm_stats) 스케일링</li>
+          </ul>
+        </div>
+        <div class="io"><b>산출물</b>모달리티별 Float32 정규화 텐서</div>
+      </div>
+
+      <div class="card" data-id="2b">
+        <div>
+          <div class="top"><span class="tag">시간축 정렬</span><span class="chk">✓</span></div>
+          <div class="title">2-B. Simulation Time 기준 리샘플링</div>
+          <div class="sub">제어 주기(예: 20Hz = 50ms) 기준 동기화</div>
+          <ul>
+            <li>고주파 센서(관절·힘)는 선형 보간/다운샘플링</li>
+            <li>음향은 각 스텝 직전 1~2초 슬라이딩 윈도우 매핑</li>
+            <li>Episode_ID와 Step_Index(t) 키로 1:1 정렬</li>
+          </ul>
+        </div>
+        <div class="io"><b>산출물</b>동기화된 (Observation_t, Action_t) 쌍</div>
+      </div>
+
+      <div class="card" data-id="2c">
+        <div>
+          <div class="top"><span class="tag">데이터셋 저장</span><span class="chk">✓</span></div>
+          <div class="title">2-C. 통합 학습 데이터셋 구조화</div>
+          <div class="sub">HDF5 / Zarr 포맷 패키징 및 검증</div>
+          <ul>
+            <li>Train / Val / Test 에피소드 단위 분할 저장</li>
+            <li>결측치(NaN)·타임스탬프 어긋남 무결성 필터링</li>
+            <li>추론 시 재사용할 정규화 통계 파일 동시 생성</li>
+          </ul>
+        </div>
+        <div class="io"><b>저장 파일</b>train_dataset.hdf5 + norm_stats.json</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="arrow"><span>▼ PyTorch 멀티모달 정책 네트워크 학습 및 엣지 배포용 변환</span></div>
+
+  <!-- STAGE 3 -->
+  <section class="stage">
+    <div class="stage-hd">
+      <span class="step-pill">STAGE 3</span>
+      <h2>멀티모달 정책 모델 학습 및 추론 엔진 직렬화(심기 준비)</h2>
+      <span class="note">학습된 가중치를 독립 로봇 보드(RPi 5 등)에서 실행 가능한 경량 포맷으로 변환</span>
+    </div>
+    <div class="grid-3">
+      <div class="card" data-id="3a">
+        <div>
+
+          
+                    <div class="top"><span class="tag">특징 결합</span><span class="chk">✓</span></div>
+          <div class="title">3-A. 센서별 독립 인코더 &amp; Fusion</div>
+          <div class="sub">각 센서 도메인 특화 백본(Backbone) 구성</div>
+          <ul>
+            <li>Vision(CNN/ViT) + Audio(2D CNN) + State(MLP)</li>
+            <li>각 모달리티 잠재 벡터를 단일 특징 벡터로 결합</li>
+            <li>특정 센서 노이즈 상황에서도 상호 보완 추론 유도</li>
+          </ul>
+        </div>
+        <div class="io"><b>산출물</b>Fused Latent Representation [B, D]</div>
+      </div>
+
+      <div class="card" data-id="3b">
+        <div>
+          <div class="top"><span class="tag">정책 학습</span><span class="chk">✓</span></div>
+          <div class="title">3-B. 행동 예측(Policy) 모델 학습</div>
+          <div class="sub">모방 학습(BC/ACT) 또는 강화학습(PPO)</div>
+          <ul>
+            <li>융합 특징으로부터 다음 스텝 목표 관절/그리퍼 예측</li>
+            <li>Sim-to-Real 전이를 위한 입력 노이즈·지연 증강</li>
+            <li>검증 데이터셋 기준 최적 체크포인트 선정</li>
+          </ul>
+        </div>
+        <div class="io"><b>저장 파일</b>best_multimodal_policy.pt</div>
+      </div>
+
+      <div class="card" data-id="3c">
+        <div>
+          <div class="top"><span class="tag">추론 모델 변환</span><span class="chk">✓</span></div>
+          <div class="title">3-C. ONNX 변환 및 양자화 패키징</div>
+          <div class="sub">독립 로봇 온보드 배포용 추론 아티팩트 생성</div>
+          <ul>
+            <li>PyTorch 그래프를 정적 ONNX 연산 그래프로 내보내기</li>
+            <li>FP16 / INT8 양자화로 추론 지연시간 최소화</li>
+            <li>모델 파일과 전처리 통계(norm_stats.json) 번들링</li>
+          </ul>
+        </div>
+        <div class="io"><b>배포 패키지</b>policy_int8.onnx + norm_stats.json</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="arrow"><span>▼ 독립 로봇(RPi 5 + ROS 2) 온보드 스토리지에 추론 패키지 탑재(Deploy)</span></div>
+
+  <!-- STAGE 4 -->
+  <section class="stage">
+    <div class="stage-hd">
+      <span class="step-pill">STAGE 4</span>
+      <h2>독립 로봇 온보드 탑재, 실시간 추론 및 추론 데이터 영구 저장</h2>
+      <span class="note">시뮬레이션과 분리된 실제 로봇 환경에서 자율 추론 수행 및 실측 데이터 축적</span>
+    </div>
+    <div class="grid-3">
+      <div class="card" data-id="4a">
+        <div>
+          <div class="top"><span class="tag">온보드 탑재</span><span class="chk">✓</span></div>
+          <div class="title">4-A. 로봇 로컬 환경 배포 및 초기화</div>
+          <div class="sub">ROS 2 추론 노드 구동 및 하드웨어 바인딩</div>
+          <ul>
+            <li>로봇 SSD에 ONNX 모델과 norm_stats.json 배치</li>
+            <li>ONNX Runtime 엔진 로드 및 워밍업(Warm-up)</li>
+            <li>실제 카메라·마이크·관절 엔코더 드라이버 연결</li>
+          </ul>
+        </div>
+        <div class="io"><b>실행 환경</b>Independent Robot (ROS 2 + ORT)</div>
+      </div>
+
+      <div class="card" data-id="4b">
+        <div>
+          <div class="top"><span class="tag">실시간 추론</span><span class="chk">✓</span></div>
+          <div class="title">4-B. 실시간 센서 구독 및 행동 추론</div>
+          <div class="sub">20~50Hz 폐루프(Closed-Loop) 제어 실행</div>
+          <ul>
+            <li>실측 센서 입력에 학습 시와 동일한 정규화 적용</li>
+            <li>ONNX 모델 추론을 통해 목표 제어 명령(Action) 산출</li>
+            <li>모터 컨트롤러로 제어 토픽 즉시 발행</li>
+          </ul>
+        </div>
+        <div class="io"><b>추론 출력</b>Predicted Action Vector (Latency &lt; 20ms)</div>
+      </div>
+
+      <div class="card" data-id="4c">
+        <div>
+          <div class="top"><span class="tag">추론 데이터 저장</span><span class="chk">✓</span></div>
+          <div class="title">4-C. 추론 입출력 영구 저장 및 재학습 환류</div>
+          <div class="sub">비동기 로깅 스레드로 제어 지연 없이 기록</div>
+          <ul>
+            <li>실측 센서 텐서, 추론된 Action, 추론 소요시간 기록</li>
+            <li>MCAP(ROS 2 Bag) 또는 Parquet 파일로 로컬 저장</li>
+            <li>오차 구간 추출 후 Stage 2 데이터셋에 병합해 고도화</li>
+          </ul>
+        </div>
+        <div class="io"><b>저장 데이터</b>robot_infer_log.mcap / .parquet</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const KEY = 'isaac_sim_full_pipeline_v2';
+const cards = [...document.querySelectorAll('.card')];
+const cnt = document.getElementById('cnt');
+
+function syncUI() {
+  const done = cards.filter(c => c.classList.contains('inv')).map(c => c.dataset.id);
+  cnt.textContent = `완료: ${done.length} / ${cards.length}`;
+  localStorage.setItem(KEY, JSON.stringify(done));
+}
+
+function init() {
+  const p = new URLSearchParams(location.search).get('done');
+  let ids = p ? p.split(',') : JSON.parse(localStorage.getItem(KEY) || '[]');
+  cards.forEach(c => c.classList.toggle('inv', ids.includes(c.dataset.id)));
+  syncUI();
+}
+
+cards.forEach(c => c.addEventListener('click', () => { c.classList.toggle('inv'); syncUI(); }));
+function setAll(v) { cards.forEach(c => c.classList.toggle('inv', v)); syncUI(); }
+function resetAll() { setAll(false); history.replaceState({}, '', location.pathname); }
+function shareUrl() {
+  const done = cards.filter(c => c.classList.contains('inv')).map(c => c.dataset.id);
+  const u = new URL(location.href);
+  done.length ? u.searchParams.set('done', done.join(',')) : u.searchParams.delete('done');
+  navigator.clipboard.writeText(u.toString()).then(() => alert('현재 진행 상태 URL이 복사되었습니다.'));
+}
+init();
+</script>
+</body>
+</html>
